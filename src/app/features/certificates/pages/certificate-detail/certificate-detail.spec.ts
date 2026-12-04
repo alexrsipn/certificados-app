@@ -71,6 +71,13 @@ describe('CertificateDetail (P03)', () => {
     );
   });
 
+  it('says there are no folios instead of showing empty bars', async () => {
+    const { element } = await render('CERT-000126');
+
+    expect(element.textContent).toContain('Aún no hay folios emitidos.');
+    expect(element.querySelector('li[data-status]')).toBeNull();
+  });
+
   it('shows the not found state (T-CER-11)', async () => {
     const { element } = await render('CERT-999999');
 

@@ -57,12 +57,14 @@ describe('CertificateList (P01)', () => {
   });
 
   it('writes the filters to the URL only on submit and goes back to page 1', async () => {
-    const { harness, element, control, rowIds, router } = await render('/certificados?page=2');
+    const { harness, element, control, rowIds, router } = await render(
+      '/certificados?id=zzz&page=2',
+    );
     const id = control('id');
 
     id.value = ' 000125 ';
     id.dispatchEvent(new Event('input'));
-    expect(router.url).toBe('/certificados?page=2');
+    expect(router.url).toBe('/certificados?id=zzz&page=2');
 
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
     await harness.fixture.whenStable();
@@ -113,6 +115,37 @@ describe('CertificateList (P01)', () => {
     await render('/certificados?type=Retail');
 
     expect(TestBed.inject(QueryMemory).get('/certificados')).toEqual({ type: 'Retail' });
+  });
+
+  it('sends an out-of-range page to the last one', async () => {
+    const { harness, rowIds, router } = await render('/certificados?page=99');
+    await harness.fixture.whenStable();
+
+    expect(router.url).toBe('/certificados');
+    expect(rowIds().length).toBeGreaterThan(0);
+  });
+
+  it('links the ID and keeps the row icon out of the keyboard order', async () => {
+    const { element } = await render();
+
+    expect(element.querySelector('tbody td a')?.getAttribute('href')).toBe(
+      '/certificados/CERT-000125',
+    );
+    expect(element.querySelector('[data-row-open]')?.getAttribute('tabindex')).toBe('-1');
+    expect(element.textContent).not.toContain('Ver detalle');
+  });
+
+  it('starts with the filters folded on small screens and counts the active ones', async () => {
+    const { harness, element } = await render('/certificados?type=Retail&status=Activo');
+    const toggle = element.querySelector<HTMLButtonElement>('[data-filters-toggle]')!;
+
+    expect(toggle.textContent).toContain('(2)');
+    expect(element.querySelector('form')!.classList).toContain('max-sm:hidden');
+
+    toggle.click();
+    await harness.fixture.whenStable();
+
+    expect(element.querySelector('form')!.classList).not.toContain('max-sm:hidden');
   });
 
   it('shows the "no data" empty state without filters', async () => {

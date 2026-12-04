@@ -82,6 +82,19 @@ export class CertificateList {
 
   constructor() {
     const memory = inject(QueryMemory);
+    // Una página fuera de rango (por ejemplo, desde un enlace viejo) lleva a la última.
+    effect(() => {
+      if (!this.page.hasValue()) return;
+      const { items, total, page, pageSize } = this.page.value();
+      if (items.length === 0 && total > 0 && page > 1) {
+        const last = Math.ceil(total / pageSize);
+        void this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: toQueryParams({ ...this.query(), page: last }),
+          replaceUrl: true,
+        });
+      }
+    });
     effect(() => memory.remember('/certificados', toQueryParams({ ...this.query() })));
   }
 

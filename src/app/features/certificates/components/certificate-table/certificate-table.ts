@@ -6,7 +6,7 @@ import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { Certificate, availableAmount } from '../../data/certificate.model';
 import { CERTIFICATE_STATUS_TONE } from '../../data/status-tones';
 
-/** Tabla de P01. La fila navega al detalle; "Ver detalle" es el camino de teclado. */
+/** Tabla de P01. La fila navega al detalle; el enlace del ID es el camino de teclado. */
 @Component({
   selector: 'app-certificate-table',
   imports: [DatePipe, DecimalPipe, MxnPipe, RouterLink, StatusBadge],

@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Button } from '../../../../shared/ui/button/button';
 import { CERTIFICATE_STATUSES, CertificateStatus } from '../../data/certificate.model';
 import { CertificateFilterValues } from '../../pages/certificate-list/certificate-query';
+
+type FilterKey = keyof CertificateFilterValues;
 
 /** Filtros de P01: se aplican al enviar, no por tecla. */
 @Component({
@@ -20,6 +30,11 @@ export class CertificateFilters {
   readonly cleared = output<void>();
 
   protected readonly statuses = CERTIFICATE_STATUSES;
+  /** En pantallas < sm los filtros empiezan plegados. */
+  protected readonly open = signal(false);
+  protected readonly activeCount = computed(
+    () => Object.keys(this.form.controls).filter((key) => this.value()[key as FilterKey]).length,
+  );
   /** El tipo de la URL se conserva como opción aunque los tipos aún no carguen. */
   protected readonly typeOptions = computed(() => {
     const selected = this.value().type;
@@ -50,6 +65,7 @@ export class CertificateFilters {
 
   protected submit(): void {
     const { id, promotion, type, status, expiresBefore } = this.form.getRawValue();
+    this.open.set(false);
     this.search.emit({
       id: id.trim() || undefined,
       promotion: promotion.trim() || undefined,

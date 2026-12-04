@@ -67,23 +67,30 @@
   <div class="grid gap-4">
     <section class="rounded-xl border border-line bg-white p-5 shadow-panel">
       <h2 class="mb-4 text-section-title">Distribución de folios</h2>
-      <ul class="grid gap-3">
-        @for (share of distribution(); track share.status) {
-          <li [attr.data-status]="share.status">
-            <div class="flex justify-between gap-3 text-data">
-              <span>{{ share.status }}</span>
-              <strong class="tabular-nums">{{ share.count | number }}</strong>
-            </div>
-            <div aria-hidden="true" class="mt-1 h-1.5 overflow-hidden rounded-full bg-accent-soft">
+      @if (issued() === 0) {
+        <p class="text-data text-muted">Aún no hay folios emitidos.</p>
+      } @else {
+        <ul class="grid gap-3">
+          @for (share of distribution(); track share.status) {
+            <li [attr.data-status]="share.status">
+              <div class="flex justify-between gap-3 text-data">
+                <span>{{ share.status }}</span>
+                <strong class="tabular-nums">{{ share.count | number }}</strong>
+              </div>
               <div
-                class="h-full rounded-full"
-                [class]="bars[share.status]"
-                [style.width.%]="share.percent"
-              ></div>
-            </div>
-          </li>
-        }
-      </ul>
+                aria-hidden="true"
+                class="mt-1 h-1.5 overflow-hidden rounded-full bg-accent-soft"
+              >
+                <div
+                  class="h-full rounded-full"
+                  [class]="bars[share.status]"
+                  [style.width.%]="share.percent"
+                ></div>
+              </div>
+            </li>
+          }
+        </ul>
+      }
     </section>
 
     <section class="rounded-xl border border-line bg-white p-5 shadow-panel">

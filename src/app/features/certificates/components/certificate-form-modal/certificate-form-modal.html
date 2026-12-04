@@ -82,13 +82,15 @@
     (ngSubmit)="submit()"
     novalidate
   >
+    <p class="mb-3 text-meta text-muted">* Campo obligatorio</p>
+    <!-- TODO(BASE-5): falta la definición de RPT para explicarlo al usuario. -->
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="grid gap-1.5 sm:col-span-2">
         <label class="text-meta font-medium" for="certificate-id">ID certificado</label>
         <input
           class="field-control"
           id="certificate-id"
-          value="Se asigna al guardar"
+          value="Automático"
           readonly
           tabindex="-1"
           aria-describedby="certificate-id-help"
