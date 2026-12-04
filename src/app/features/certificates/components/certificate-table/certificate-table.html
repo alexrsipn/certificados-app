@@ -14,7 +14,7 @@
       <th scope="col" class="text-right">Monto total</th>
       <th scope="col" class="text-right">Monto disponible</th>
       <th scope="col">Caducidad</th>
-      <th scope="col">Estado</th>
+      <th scope="col" class="max-sm:hidden">Estado</th>
       <th scope="col"><span class="sr-only">Acciones</span></th>
     </tr>
   </thead>
@@ -22,7 +22,15 @@
     @for (item of items(); track item.id) {
       <tr class="group cursor-pointer" (click)="open($event, item)">
         <td class="font-semibold">
-          <a class="text-link" [routerLink]="['/certificados', item.id]">{{ item.id }}</a>
+          <a
+            class="text-link underline decoration-muted/40"
+            [routerLink]="['/certificados', item.id]"
+            >{{ item.id }}</a
+          >
+          <!-- En móvil el estado va bajo el ID: su columna quedaría fuera de pantalla. -->
+          <div class="mt-1 sm:hidden" data-mobile-status>
+            <app-status-badge [tone]="tones[item.status]">{{ item.status }}</app-status-badge>
+          </div>
         </td>
         <td class="whitespace-normal!">{{ item.promotion }}</td>
         <td class="whitespace-normal!">{{ item.subpromotion }}</td>
@@ -32,17 +40,17 @@
         <td class="text-right">{{ item.totalAmount | mxn: 0 }}</td>
         <td class="text-right">{{ available(item) | mxn: 0 }}</td>
         <td>{{ item.expiresAt | date: 'dd/MM/yyyy' }}</td>
-        <td>
+        <td class="max-sm:hidden">
           <app-status-badge [tone]="tones[item.status]">{{ item.status }}</app-status-badge>
         </td>
         <td>
-          <!-- Atajo con el cursor; por teclado se entra con el ID. Sin hover (táctil) se ve. -->
+          <!-- Atajo con el cursor; por teclado se entra con el ID. En móvil y táctil se oculta. -->
           <a
             data-row-open
             tabindex="-1"
             aria-hidden="true"
             title="Ver detalle"
-            class="grid size-7 place-items-center rounded-md text-brand-ink opacity-0 group-hover:opacity-100 hover:text-brand-magenta pointer-coarse:opacity-100"
+            class="grid size-7 place-items-center rounded-md text-brand-ink opacity-0 group-hover:opacity-100 hover:text-brand-magenta max-sm:hidden pointer-coarse:hidden"
             [routerLink]="['/certificados', item.id]"
           >
             <svg

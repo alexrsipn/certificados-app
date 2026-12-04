@@ -1,7 +1,9 @@
-import { Routes } from '@angular/router';
+import { ResolveFn, Routes } from '@angular/router';
 import { BreadcrumbData } from '../../core/layout/breadcrumb';
 
 const certificateIdCrumb: BreadcrumbData = (route) => route.paramMap.get('id');
+
+const certificateTitle: ResolveFn<string> = (route) => `Certificado ${route.paramMap.get('id')}`;
 
 /**
  * Rutas de `/certificados` (P01, P03, P04). P02 es un modal sobre P01, sin ruta propia.
@@ -24,7 +26,7 @@ export const CERTIFICATES_ROUTES: Routes = [
         children: [
           {
             path: '',
-            title: 'Detalle del certificado',
+            title: certificateTitle,
             loadComponent: () =>
               import('./pages/certificate-detail/certificate-detail').then(
                 (m) => m.CertificateDetail,

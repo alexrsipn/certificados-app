@@ -29,50 +29,60 @@
   }
 
   @if (review(); as draft) {
-    <dl
+    <!-- El foco llega aquí para leer primero el aviso; no es un control. -->
+    <div
       #summary
       data-review
       tabindex="-1"
+      role="group"
       aria-label="Resumen del certificado"
-      class="grid gap-x-6 gap-y-4 text-data sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:font-semibold [&_dd]:break-words [&_dt]:text-meta [&_dt]:text-muted"
+      class="outline-none"
     >
-      <div>
-        <dt>Promoción</dt>
-        <dd>{{ draft.promotion }}</dd>
-      </div>
-      <div>
-        <dt>Subpromoción</dt>
-        <dd>{{ draft.subpromotion }}</dd>
-      </div>
-      <div>
-        <dt>Tipo</dt>
-        <dd>{{ draft.type }}</dd>
-      </div>
-      <div>
-        <dt>Fecha de caducidad</dt>
-        <dd>{{ draft.expiresAt | date: 'dd/MM/yyyy' }}</dd>
-      </div>
-      <div>
-        <dt>Monto total autorizado</dt>
-        <dd>{{ draft.totalAmount | mxn }}</dd>
-      </div>
-      <div>
-        <dt>Cantidad de folios</dt>
-        <dd>{{ draft.totalFolios | number }}</dd>
-      </div>
-      <div class="sm:col-span-2">
-        <dt>Descripción</dt>
-        <dd class="whitespace-pre-line">{{ draft.description }}</dd>
-      </div>
-      <div>
-        <dt>RPT autorizados</dt>
-        <dd>{{ draft.authorizedRpts.join(', ') }}</dd>
-      </div>
-      <div>
-        <dt>Validar dirección</dt>
-        <dd>{{ draft.validateAddress ? 'Sí' : 'No' }}</dd>
-      </div>
-    </dl>
+      <!-- TODO(BASE): confirmar con producto si habrá edición de certificados. -->
+      <p class="mb-4 text-data text-muted" data-no-edit>
+        Por ahora un certificado no se puede editar después de guardarlo.
+      </p>
+      <dl
+        class="grid gap-x-6 gap-y-4 text-data sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:font-semibold [&_dd]:break-words [&_dt]:text-meta [&_dt]:text-muted"
+      >
+        <div>
+          <dt>Promoción</dt>
+          <dd>{{ draft.promotion }}</dd>
+        </div>
+        <div>
+          <dt>Subpromoción</dt>
+          <dd>{{ draft.subpromotion }}</dd>
+        </div>
+        <div>
+          <dt>Tipo</dt>
+          <dd>{{ draft.type }}</dd>
+        </div>
+        <div>
+          <dt>Fecha de caducidad</dt>
+          <dd>{{ draft.expiresAt | date: 'dd/MM/yyyy' }}</dd>
+        </div>
+        <div>
+          <dt>Monto total autorizado</dt>
+          <dd>{{ draft.totalAmount | mxn }}</dd>
+        </div>
+        <div>
+          <dt>Cantidad de folios</dt>
+          <dd>{{ draft.totalFolios | number }}</dd>
+        </div>
+        <div class="sm:col-span-2">
+          <dt>Descripción</dt>
+          <dd class="whitespace-pre-line">{{ draft.description }}</dd>
+        </div>
+        <div>
+          <dt>RPT autorizados</dt>
+          <dd>{{ draft.authorizedRpts.join(', ') }}</dd>
+        </div>
+        <div>
+          <dt>Validar dirección</dt>
+          <dd>{{ draft.validateAddress ? 'Sí' : 'No' }}</dd>
+        </div>
+      </dl>
+    </div>
   }
 
   <form
@@ -82,10 +92,12 @@
     (ngSubmit)="submit()"
     novalidate
   >
-    <p class="mb-3 text-meta text-muted">* Campo obligatorio</p>
+    <p class="mb-3 text-meta text-muted" id="certificate-required-help">
+      * Campo obligatorio. Complétalos para continuar.
+    </p>
     <!-- TODO(BASE-5): falta la definición de RPT para explicarlo al usuario. -->
-    <div class="grid gap-4 sm:grid-cols-2">
-      <div class="grid gap-1.5 sm:col-span-2">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-1.5 sm:col-span-2">
         <label class="text-meta font-medium" for="certificate-id">ID certificado</label>
         <input
           class="field-control"
@@ -100,7 +112,7 @@
         </p>
       </div>
 
-      <div class="grid content-start gap-1.5">
+      <div class="grid grid-cols-1 content-start gap-1.5">
         <label class="text-meta font-medium" for="certificate-promotion">Promoción *</label>
         <input
           class="field-control"
@@ -118,7 +130,7 @@
           </p>
         }
       </div>
-      <div class="grid content-start gap-1.5">
+      <div class="grid grid-cols-1 content-start gap-1.5">
         <label class="text-meta font-medium" for="certificate-subpromotion">Subpromoción *</label>
         <input
           class="field-control"
@@ -138,10 +150,10 @@
           </p>
         }
       </div>
-      <div class="grid content-start gap-1.5">
+      <div class="grid grid-cols-1 content-start gap-1.5">
         <label class="text-meta font-medium" for="certificate-type">Tipo *</label>
         <select
-          class="field-control"
+          class="field-control select-chevron"
           id="certificate-type"
           formControlName="type"
           aria-required="true"
@@ -157,7 +169,7 @@
           <p class="text-meta text-danger" id="certificate-type-error">{{ errors.type }}</p>
         }
       </div>
-      <div class="grid content-start gap-1.5">
+      <div class="grid grid-cols-1 content-start gap-1.5">
         <label class="text-meta font-medium" for="certificate-expiresAt"
           >Fecha de caducidad *</label
         >
@@ -177,13 +189,14 @@
           </p>
         }
       </div>
-      <div class="grid content-start gap-1.5">
+      <div class="grid grid-cols-1 content-start gap-1.5">
         <label class="text-meta font-medium" for="certificate-totalAmount"
           >Monto total autorizado (MXN) *</label
         >
         <input
           class="field-control"
           type="number"
+          inputmode="decimal"
           min="0.01"
           step="0.01"
           placeholder="0.00"
@@ -202,13 +215,14 @@
           </p>
         }
       </div>
-      <div class="grid content-start gap-1.5">
+      <div class="grid grid-cols-1 content-start gap-1.5">
         <label class="text-meta font-medium" for="certificate-totalFolios"
           >Cantidad de folios *</label
         >
         <input
           class="field-control"
           type="number"
+          inputmode="numeric"
           min="1"
           step="1"
           placeholder="Ej. 500"
@@ -224,7 +238,7 @@
           </p>
         }
       </div>
-      <div class="grid content-start gap-1.5 sm:col-span-2">
+      <div class="grid grid-cols-1 content-start gap-1.5 sm:col-span-2">
         <label class="text-meta font-medium" for="certificate-description">Descripción *</label>
         <textarea
           class="field-control"
@@ -243,7 +257,7 @@
           </p>
         }
       </div>
-      <div class="grid content-start gap-1.5 sm:col-span-2">
+      <div class="grid grid-cols-1 content-start gap-1.5 sm:col-span-2">
         <label class="text-meta font-medium" for="certificate-rpts">RPT autorizados *</label>
         <input
           class="field-control"
@@ -304,6 +318,15 @@
       Guardar certificado
     </button>
   } @else {
-    <button modalFooter appButton type="submit" form="certificate-form">Revisar</button>
+    <button
+      modalFooter
+      appButton
+      type="submit"
+      form="certificate-form"
+      aria-describedby="certificate-required-help"
+      [disabled]="form.invalid"
+    >
+      Revisar
+    </button>
   }
 </app-modal>

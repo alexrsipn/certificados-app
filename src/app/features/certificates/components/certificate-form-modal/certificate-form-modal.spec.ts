@@ -72,6 +72,28 @@ describe('CertificateFormModal (P02)', () => {
     expect(element.querySelector(`#certificate-${name}-error`)).not.toBeNull();
   });
 
+  it('keeps "Revisar" disabled until the required fields are valid', async () => {
+    const { fixture, element, fill } = await render();
+    const review = () => element.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(review().disabled).toBe(true);
+
+    fill();
+    await fixture.whenStable();
+
+    expect(review().disabled).toBe(false);
+  });
+
+  it('asks for a numeric keyboard in amount and folios', async () => {
+    const { element } = await render();
+
+    expect(element.querySelector('#certificate-totalAmount')!.getAttribute('inputmode')).toBe(
+      'decimal',
+    );
+    expect(element.querySelector('#certificate-totalFolios')!.getAttribute('inputmode')).toBe(
+      'numeric',
+    );
+  });
+
   it('shows a summary before saving and ignores a double click', async () => {
     const { element, create, fill, submit, confirm } = await render();
 

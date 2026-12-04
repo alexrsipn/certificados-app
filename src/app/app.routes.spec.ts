@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
@@ -49,6 +50,12 @@ describe('app routes', () => {
     expect(await navigate('/certificados/CERT-000125/folios', BASIC_USER)).toBe(
       '/certificados/CERT-000125/folios',
     );
+  });
+
+  it('puts the certificate id in the tab title of P03', async () => {
+    await navigate('/certificados/CERT-000125', BASIC_USER);
+
+    expect(TestBed.inject(Title).getTitle()).toBe('Certificado CERT-000125');
   });
 
   it('sends the root to /certificados', async () => {

@@ -7,19 +7,18 @@
     </button>
   </app-empty-state>
 } @else if (certificate(); as item) {
-  <a
-    class="mb-3 inline-block text-link text-meta font-semibold"
-    routerLink="/certificados"
-    [queryParams]="listParams"
-  >
-    ← Volver al listado
-  </a>
+  <!-- En móvil queda a la derecha, al alcance del pulgar, y con un área mayor. -->
+  <div class="mb-3 flex max-sm:justify-end">
+    <a
+      class="text-link text-meta font-semibold max-sm:py-2.5"
+      routerLink="/certificados"
+      [queryParams]="listParams"
+    >
+      ← Volver al listado
+    </a>
+  </div>
 
-  <app-page-header
-    eyebrow="Detalle del certificado"
-    [title]="item.promotion"
-    [subtitle]="item.id + ' · ' + item.subpromotion"
-  >
+  <app-page-header [title]="item.promotion" [subtitle]="item.id + ' · ' + item.subpromotion">
     @if (action(); as folios) {
       @if (folios.blocked; as reason) {
         <div class="grid justify-items-start gap-1 sm:justify-items-end">

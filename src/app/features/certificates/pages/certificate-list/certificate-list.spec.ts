@@ -39,7 +39,7 @@ async function render(url = '/certificados', user: SessionUser = ADMIN_USER, emp
   const button = (text: string) =>
     Array.from(element.querySelectorAll('button')).find((item) => item.textContent?.includes(text));
   const rowIds = () =>
-    Array.from(element.querySelectorAll('tbody tr td:first-child'), (cell) =>
+    Array.from(element.querySelectorAll('tbody tr td:first-child > a'), (cell) =>
       cell.textContent?.trim(),
     );
   const control = (name: string) =>
