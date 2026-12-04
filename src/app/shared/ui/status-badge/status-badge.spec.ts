@@ -18,12 +18,13 @@ describe('StatusBadge', () => {
 
     expect(badge.textContent?.trim()).toBe('Robo / Extravío');
     expect(badge.getAttribute('data-tone')).toBe('danger');
-    expect(badge.classList).toContain('text-danger');
+    expect(badge.classList).toContain('text-brand-ink');
+    expect(badge.querySelector('span')!.classList).toContain('bg-danger');
 
-    fixture.componentInstance.tone.set('warning');
+    fixture.componentInstance.tone.set('reserved');
     await fixture.whenStable();
 
-    expect(badge.getAttribute('data-tone')).toBe('warning');
-    expect(badge.classList).toContain('text-ochre-ink');
+    expect(badge.getAttribute('data-tone')).toBe('reserved');
+    expect(badge.querySelector('span')!.classList).toContain('bg-brand-orange');
   });
 });

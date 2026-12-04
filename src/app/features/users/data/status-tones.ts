@@ -4,7 +4,7 @@ import { UserStatus } from './user.model';
 
 /** Tono de la insignia por estatus de usuario (P05). */
 export const USER_STATUS_TONE: Readonly<Record<UserStatus, BadgeTone>> = {
-  Activo: 'neutral',
+  Activo: 'active',
   Inactivo: 'muted',
 };
 

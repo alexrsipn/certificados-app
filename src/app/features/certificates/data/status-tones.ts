@@ -4,16 +4,16 @@ import { FolioStatus } from './folio.model';
 
 /** Tono de la insignia por estado de certificado (P01, P03). */
 export const CERTIFICATE_STATUS_TONE: Readonly<Record<CertificateStatus, BadgeTone>> = {
-  Activo: 'neutral',
+  Activo: 'active',
   Inactivo: 'muted',
-  Vencido: 'warning',
+  Vencido: 'muted',
 };
 
 /** Tono de la insignia por estado de folio (P03, P04). */
 export const FOLIO_STATUS_TONE: Readonly<Record<FolioStatus, BadgeTone>> = {
-  Vigente: 'neutral',
-  Reservado: 'outline',
-  Utilizado: 'muted',
+  Vigente: 'active',
+  Reservado: 'reserved',
+  Utilizado: 'used',
   'Robo / Extravío': 'danger',
-  Caducado: 'warning',
+  Caducado: 'muted',
 };

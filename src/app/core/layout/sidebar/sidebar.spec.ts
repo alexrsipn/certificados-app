@@ -58,6 +58,16 @@ describe('Sidebar', () => {
     expect(profile.textContent).toContain('ADMIN');
   });
 
+  it('gives every option a yellow bar that shows when it is the current page', async () => {
+    const { element } = await render(ADMIN_USER);
+
+    for (const link of element.querySelectorAll('nav a')) {
+      const bar = link.querySelector('span')!;
+      expect(bar.classList).toContain('bg-brand-yellow');
+      expect(bar.classList).toContain('group-aria-[current=page]:block');
+    }
+  });
+
   it('reflects the open input in data-open', async () => {
     const { fixture, aside } = await render(BASIC_USER);
     expect(aside.hasAttribute('data-open')).toBe(false);

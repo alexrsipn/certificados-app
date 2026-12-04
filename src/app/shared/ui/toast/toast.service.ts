@@ -13,7 +13,7 @@ export interface ToastOptions {
   readonly duration?: number;
 }
 
-/** Duración por omisión (P05: el aviso de éxito se oculta a los 4 s). */
+/** Duración del aviso de éxito (P05: 4 s). Los errores se quedan hasta que se cierren. */
 export const TOAST_DURATION = 4000;
 
 /** Avisos breves. Los pinta `ToastHost`, montado una vez en `app.html`. */
@@ -45,7 +45,7 @@ export class ToastService {
 
   private show(kind: ToastKind, message: string, options: ToastOptions = {}): number {
     const id = ++this.nextId;
-    const duration = options.duration ?? TOAST_DURATION;
+    const duration = options.duration ?? (kind === 'error' ? 0 : TOAST_DURATION);
     this.items.update((toasts) => [...toasts, { id, kind, message }]);
     if (duration > 0)
       this.timers.set(

@@ -5,7 +5,7 @@
     @if (!empty()) {
       <div
         data-table-scroll
-        class="overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-accent-soft/40 [&_td]:border-t [&_td]:border-line/70 [&_td]:px-3.5 [&_td]:py-3.5 [&_td]:text-[11px] [&_td]:whitespace-nowrap [&_td]:text-ink/85 [&_td:first-child]:pl-5 [&_th]:px-3.5 [&_th]:py-3 [&_th]:text-[9px] [&_th]:font-medium [&_th]:tracking-[0.08em] [&_th]:whitespace-nowrap [&_th]:text-muted [&_th]:uppercase [&_th:first-child]:pl-5"
+        class="overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_table]:text-left [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-accent-soft/40 [&_td]:border-t [&_td]:border-line/70 [&_td]:px-3.5 [&_td]:py-3 [&_td]:text-data [&_td]:whitespace-nowrap [&_td]:text-ink [&_td]:tabular-nums [&_td:first-child]:pl-5 [&_th]:px-3.5 [&_th]:py-3 [&_th]:text-label [&_th]:whitespace-nowrap [&_th]:text-muted [&_th]:uppercase [&_th:first-child]:pl-5"
       >
         <ng-content />
       </div>
@@ -15,7 +15,7 @@
 
     @if (loading()) {
       <div role="status" class="absolute inset-0 grid place-items-center bg-white/60">
-        <span class="flex items-center gap-2 text-[11px] text-muted">
+        <span class="flex items-center gap-2 text-meta text-muted">
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"

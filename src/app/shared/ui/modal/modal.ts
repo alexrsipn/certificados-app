@@ -11,6 +11,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { lockPageScroll } from '../../util/scroll-lock';
 
 export type ModalSize = 'md' | 'lg';
 
@@ -26,9 +27,6 @@ const FOCUSABLE = [
 ].join(',');
 
 let nextId = 0;
-/** Modales abiertos; el scroll del `body` se libera al cerrar el último. */
-let openModals = 0;
-let bodyOverflow = '';
 
 /**
  * Modal accesible. El consumidor lo monta con `@if` y lo quita al recibir `closed`.
@@ -61,10 +59,10 @@ export class Modal {
   protected readonly sizeClass = computed(() => SIZES[this.size()]);
 
   constructor() {
-    this.lockScroll();
+    const unlockScroll = lockPageScroll(this.document);
     afterNextRender(() => this.focusInitial());
     inject(DestroyRef).onDestroy(() => {
-      this.unlockScroll();
+      unlockScroll();
       this.opener?.focus?.();
     });
   }
@@ -125,16 +123,5 @@ export class Modal {
 
   private focusables(root: HTMLElement): HTMLElement[] {
     return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE));
-  }
-
-  private lockScroll(): void {
-    if (openModals++ === 0) {
-      bodyOverflow = this.document.body.style.overflow;
-      this.document.body.style.overflow = 'hidden';
-    }
-  }
-
-  private unlockScroll(): void {
-    if (--openModals === 0) this.document.body.style.overflow = bodyOverflow;
   }
 }

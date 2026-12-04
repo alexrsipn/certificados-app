@@ -3,17 +3,17 @@
 >
   @for (toast of toasts(); track toast.id) {
     <div
-      class="pointer-events-auto flex w-full max-w-sm animate-enter items-start gap-3 rounded-lg bg-accent py-3 pr-2.5 pl-[18px] text-xs text-white shadow-[0_12px_30px_rgb(32_32_32/0.19)] motion-reduce:animate-none"
+      class="pointer-events-auto flex w-full max-w-sm animate-enter items-start gap-3 rounded-lg bg-accent py-3 pr-2.5 pl-[18px] text-data text-white shadow-[0_12px_30px_rgb(32_32_32/0.19)] motion-reduce:animate-none"
       [class.border-l-4]="toast.kind === 'error'"
       [class.border-danger]="toast.kind === 'error'"
       [attr.role]="toast.kind === 'error' ? 'alert' : 'status'"
       [attr.data-kind]="toast.kind"
     >
-      <p class="flex-1 py-1 leading-relaxed">{{ toast.message }}</p>
+      <p class="flex-1 py-0.5 text-pretty">{{ toast.message }}</p>
       <button
         type="button"
         aria-label="Cerrar notificación"
-        class="grid size-6 shrink-0 place-items-center rounded text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+        class="grid size-6 shrink-0 place-items-center rounded text-white/70 transition-colors hover:bg-white/10 hover:text-white"
         (click)="dismiss(toast.id)"
       >
         <svg

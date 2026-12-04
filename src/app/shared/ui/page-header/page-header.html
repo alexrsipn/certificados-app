@@ -1,13 +1,13 @@
 <header class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
   <div class="min-w-0">
     @if (eyebrow()) {
-      <p class="text-[10px] font-medium tracking-[0.16em] text-accent uppercase">{{ eyebrow() }}</p>
+      <p class="text-label text-accent uppercase">{{ eyebrow() }}</p>
     }
-    <h1 class="mt-1.5 text-[clamp(27px,3vw,35px)] leading-[1.12] font-medium tracking-[-0.035em]">
+    <h1 class="mt-1 text-page-title text-balance">
       {{ title() }}
     </h1>
     @if (subtitle()) {
-      <p class="mt-1.5 text-[13px] text-muted">{{ subtitle() }}</p>
+      <p class="mt-1 text-body text-pretty text-muted">{{ subtitle() }}</p>
     }
   </div>
   <div class="flex flex-wrap items-center gap-2 empty:hidden"><ng-content /></div>
