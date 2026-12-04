@@ -43,6 +43,16 @@ describe('Login', () => {
     expect(element.querySelector<HTMLInputElement>('#password')!.value).toBe('');
   });
 
+  it('focuses the first invalid field on submit', async () => {
+    const { element, submit } = await render();
+    document.body.appendChild(element);
+
+    await submit('ana@example.com', '');
+
+    expect(document.activeElement).toBe(element.querySelector('#password'));
+    element.remove();
+  });
+
   it('validates each field before calling the service', async () => {
     const { element, login, submit } = await render();
 

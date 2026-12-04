@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -26,6 +33,7 @@ export class Login {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly form = new FormGroup({
     email: new FormControl('', {
@@ -54,7 +62,11 @@ export class Login {
     this.submitted.set(true);
     this.help.set(null);
     this.error.set(null);
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      const first = this.form.controls.email.invalid ? '#email' : '#password';
+      this.host.nativeElement.querySelector<HTMLElement>(first)?.focus();
+      return;
+    }
 
     this.loading.set(true);
     this.auth
