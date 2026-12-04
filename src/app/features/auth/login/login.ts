@@ -53,6 +53,11 @@ export class Login {
   protected readonly forgotPasswordMessage = FORGOT_PASSWORD_MESSAGE;
   protected readonly contactAdminMessage = CONTACT_ADMIN_MESSAGE;
 
+  constructor() {
+    // Al corregir los datos, el error del intento anterior deja de aplicar.
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.error.set(null));
+  }
+
   protected invalid(name: 'email' | 'password'): boolean {
     return this.submitted() && this.form.controls[name].invalid;
   }

@@ -78,6 +78,21 @@ describe('Login', () => {
     },
   );
 
+  it('clears the server error when the user types again', async () => {
+    const { harness, element, submit } = await render(
+      '/login',
+      throwError(() => new AppError('Correo o contraseña incorrectos.')),
+    );
+    await submit();
+
+    const password = element.querySelector<HTMLInputElement>('#password')!;
+    password.value = 'otra';
+    password.dispatchEvent(new Event('input'));
+    await harness.fixture.whenStable();
+
+    expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('goes back to the returnUrl after login', async () => {
     const { navigate, submit } = await render('/login?returnUrl=%2Fcertificados%2FCERT-000125');
 

@@ -75,7 +75,7 @@
       }
 
       <div class="grid gap-1.5">
-        <label class="text-meta font-medium" for="email">Usuario</label>
+        <label class="text-meta font-medium" for="email">Usuario (correo)</label>
         <input
           class="field-control"
           id="email"
@@ -139,6 +139,9 @@
         @if (invalid('password')) {
           <p class="text-meta text-danger" id="password-error">Ingresa tu contraseña.</p>
         }
+        <p class="text-meta text-muted empty:hidden" role="status" data-forgot-help>
+          {{ help() === forgotPasswordMessage ? help() : '' }}
+        </p>
       </div>
 
       <label class="flex items-center gap-2 text-meta">
@@ -150,8 +153,6 @@
         Entrar
       </button>
 
-      <p class="text-meta text-muted empty:hidden" role="status">{{ help() }}</p>
-
       <p class="text-center text-meta text-muted">
         ¿Problemas para entrar?
         <button
@@ -161,6 +162,9 @@
         >
           Contacta al administrador
         </button>
+      </p>
+      <p class="text-center text-meta text-muted empty:hidden" role="status">
+        {{ help() === contactAdminMessage ? help() : '' }}
       </p>
     </form>
   </section>
