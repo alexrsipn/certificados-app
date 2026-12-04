@@ -1,0 +1,73 @@
+<div class="px-5 py-3 sm:hidden">
+  <button
+    appButton
+    type="button"
+    variant="secondary"
+    class="w-full"
+    data-filters-toggle
+    aria-controls="certificate-filters-form"
+    [attr.aria-expanded]="open()"
+    (click)="open.set(!open())"
+  >
+    Filtros
+    @if (activeCount()) {
+      ({{ activeCount() }})
+    }
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="size-4"
+      [class.rotate-180]="open()"
+    >
+      <path d="m4 6 4 4 4-4" />
+    </svg>
+  </button>
+</div>
+
+<form
+  id="certificate-filters-form"
+  [class.max-sm:hidden]="!open()"
+  class="grid grid-cols-1 items-end gap-3 px-5 py-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[1fr_1.4fr_1fr_1fr_1fr_auto]"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+>
+  <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
+    ID certificado
+    <input class="field-control" formControlName="id" placeholder="CERT-000125" />
+  </label>
+  <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
+    Promoción/Subpromoción
+    <input class="field-control" formControlName="promotion" />
+  </label>
+  <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
+    Tipo
+    <select class="field-control select-chevron" formControlName="type">
+      <option value="">Todos</option>
+      @for (type of typeOptions(); track type) {
+        <option [value]="type">{{ type }}</option>
+      }
+    </select>
+  </label>
+  <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
+    Estado
+    <select class="field-control select-chevron" formControlName="status">
+      <option value="">Todos</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ status }}</option>
+      }
+    </select>
+  </label>
+  <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
+    Caducidad hasta
+    <input class="field-control" type="date" formControlName="expiresBefore" />
+  </label>
+  <div class="flex gap-2">
+    <button appButton type="submit">Buscar</button>
+    <button appButton type="button" variant="secondary" (click)="clear()">Limpiar</button>
+  </div>
+</form>

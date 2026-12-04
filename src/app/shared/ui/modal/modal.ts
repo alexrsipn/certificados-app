@@ -4,11 +4,13 @@ import {
   DOCUMENT,
   DestroyRef,
   ElementRef,
+  afterEveryRender,
   afterNextRender,
   computed,
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { lockPageScroll } from '../../util/scroll-lock';
@@ -31,7 +33,8 @@ let nextId = 0;
 /**
  * Modal accesible. El consumidor lo monta con `@if` y lo quita al recibir `closed`.
  * - Enfoca `[data-autofocus]` o el primer campo; Tab y Shift+Tab no salen del diálogo.
- * - Esc, la X y un clic en el fondo emiten `closed` (salvo con `dismissible = false`).
+ * - Solo se cierra con sus botones: la X (oculta con `dismissible = false`) y los del pie.
+ *   Esc y el clic en el fondo no cierran, para no perder lo capturado (FE-14).
  * - Al destruirse devuelve el foco a quien lo abrió.
  * El pie se proyecta con el atributo `modalFooter`.
  */
@@ -43,8 +46,8 @@ let nextId = 0;
 export class Modal {
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
+  private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
   private readonly opener = this.document.activeElement as HTMLElement | null;
-  private pressStartedOnBackdrop = false;
 
   readonly title = input.required<string>();
   readonly eyebrow = input<string>();
@@ -55,16 +58,24 @@ export class Modal {
   readonly dismissible = input(true);
   readonly closed = output<void>();
 
+  /** Hay contenido oculto bajo el pie: se marca con una sombra. */
+  protected readonly moreBelow = signal(false);
   protected readonly titleId = `app-modal-title-${++nextId}`;
   protected readonly sizeClass = computed(() => SIZES[this.size()]);
 
   constructor() {
     const unlockScroll = lockPageScroll(this.document);
     afterNextRender(() => this.focusInitial());
+    afterEveryRender(() => this.measure());
     inject(DestroyRef).onDestroy(() => {
       unlockScroll();
       this.opener?.focus?.();
     });
+  }
+
+  protected measure(): void {
+    const { scrollHeight, clientHeight, scrollTop } = this.body().nativeElement;
+    this.moreBelow.set(scrollHeight - clientHeight - scrollTop > 1);
   }
 
   protected requestClose(): void {
@@ -72,23 +83,7 @@ export class Modal {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      // Solo el modal de arriba (el que tiene el foco) atiende Esc.
-      event.stopPropagation();
-      this.requestClose();
-    } else if (event.key === 'Tab') {
-      this.trapTab(event);
-    }
-  }
-
-  protected onBackdropMousedown(event: MouseEvent): void {
-    this.pressStartedOnBackdrop = event.target === event.currentTarget;
-  }
-
-  protected onBackdropClick(event: MouseEvent): void {
-    // Arrastrar desde un campo hasta el fondo no debe cerrar el modal.
-    if (this.pressStartedOnBackdrop && event.target === event.currentTarget) this.requestClose();
-    this.pressStartedOnBackdrop = false;
+    if (event.key === 'Tab') this.trapTab(event);
   }
 
   private focusInitial(): void {

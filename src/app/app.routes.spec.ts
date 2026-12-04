@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
@@ -8,12 +9,15 @@ import { SessionUser } from './core/auth/auth.model';
 import { provideTestAppConfig } from './core/config/testing';
 import { SessionStore } from './core/auth/session.store';
 import { ADMIN_USER, BASIC_USER } from './core/auth/testing';
+import { CertificatesRepository } from './features/certificates/data/certificates.repository';
+import { LocalCertificatesRepository } from './features/certificates/data/local/local-certificates.repository';
 
 async function navigate(url: string, user: SessionUser | null = null): Promise<string> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes),
       provideTestAppConfig(),
+      { provide: CertificatesRepository, useClass: LocalCertificatesRepository },
       { provide: AuthRepository, useValue: { logout: () => of(undefined) } },
     ],
   });
@@ -46,6 +50,12 @@ describe('app routes', () => {
     expect(await navigate('/certificados/CERT-000125/folios', BASIC_USER)).toBe(
       '/certificados/CERT-000125/folios',
     );
+  });
+
+  it('puts the certificate id in the tab title of P03', async () => {
+    await navigate('/certificados/CERT-000125', BASIC_USER);
+
+    expect(TestBed.inject(Title).getTitle()).toBe('Certificado CERT-000125');
   });
 
   it('sends the root to /certificados', async () => {

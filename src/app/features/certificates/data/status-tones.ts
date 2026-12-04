@@ -17,3 +17,12 @@ export const FOLIO_STATUS_TONE: Readonly<Record<FolioStatus, BadgeTone>> = {
   'Robo / Extravío': 'danger',
   Caducado: 'muted',
 };
+
+/** Color de la barra por estado en la distribución de P03 (plan §11.3 #7). */
+export const FOLIO_STATUS_BAR: Readonly<Record<FolioStatus, string>> = {
+  Vigente: 'bg-brand-turquoise',
+  Reservado: 'bg-brand-orange',
+  Utilizado: 'bg-brand-magenta',
+  'Robo / Extravío': 'bg-danger',
+  Caducado: 'bg-brand-gray',
+};

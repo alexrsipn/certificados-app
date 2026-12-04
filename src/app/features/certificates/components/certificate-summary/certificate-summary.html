@@ -1,0 +1,116 @@
+@let item = certificate();
+
+<div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+  <app-metric-card label="Monto total" [value]="totalText()" note="Monto autorizado" />
+  <app-metric-card label="Monto disponible" [value]="availableText()" note="Saldo por emitir" />
+  <app-metric-card
+    label="Total folios"
+    [value]="(item.totalFolios | number) ?? ''"
+    [note]="(item.availableFolios | number) + ' por emitir'"
+  />
+  <div
+    class="min-h-[93px] rounded-xl border border-line bg-white px-4 py-3.5 shadow-panel sm:px-[19px] sm:py-[17px]"
+  >
+    <p class="text-meta font-medium text-muted">Estado</p>
+    <p class="mt-2">
+      <app-status-badge [tone]="tones[item.status]">{{ item.status }}</app-status-badge>
+    </p>
+    <p class="mt-1 text-meta text-muted">Caducidad {{ item.expiresAt | date: 'dd/MM/yyyy' }}</p>
+  </div>
+</div>
+
+<div class="mt-4 grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
+  <section class="rounded-xl border border-line bg-white p-5 shadow-panel">
+    <h2 class="mb-4 text-section-title">Información general</h2>
+    <dl
+      class="grid gap-x-6 gap-y-4 text-data sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:font-semibold [&_dd]:break-words [&_dt]:text-meta [&_dt]:text-muted"
+    >
+      <div>
+        <dt>ID certificado</dt>
+        <dd>{{ item.id }}</dd>
+      </div>
+      <div>
+        <dt>Tipo</dt>
+        <dd>{{ item.type }}</dd>
+      </div>
+      <div>
+        <dt>Promoción</dt>
+        <dd>{{ item.promotion }}</dd>
+      </div>
+      <div>
+        <dt>Subpromoción</dt>
+        <dd>{{ item.subpromotion }}</dd>
+      </div>
+      <div>
+        <dt>Fecha de caducidad</dt>
+        <dd>{{ item.expiresAt | date: 'dd/MM/yyyy' }}</dd>
+      </div>
+      <div>
+        <dt>Validar dirección</dt>
+        <dd>{{ item.validateAddress ? 'Sí' : 'No' }}</dd>
+      </div>
+      <div>
+        <dt>RPT autorizados</dt>
+        <dd>{{ item.authorizedRpts.join(', ') }}</dd>
+      </div>
+      <div>
+        <dt>Folios emitidos</dt>
+        <dd class="tabular-nums">{{ issued() | number }}</dd>
+      </div>
+      <div class="sm:col-span-2">
+        <dt>Descripción</dt>
+        <dd class="font-normal! whitespace-pre-line">{{ item.description }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <div class="grid gap-4">
+    <section class="rounded-xl border border-line bg-white p-5 shadow-panel">
+      <h2 class="mb-4 text-section-title">Distribución de folios</h2>
+      @if (issued() === 0) {
+        <p class="text-data text-muted">Aún no hay folios emitidos.</p>
+      } @else {
+        <ul class="grid gap-3">
+          @for (share of distribution(); track share.status) {
+            <li [attr.data-status]="share.status">
+              <div class="flex justify-between gap-3 text-data">
+                <span>{{ share.status }}</span>
+                <strong class="tabular-nums">{{ share.count | number }}</strong>
+              </div>
+              <div
+                aria-hidden="true"
+                class="mt-1 h-1.5 overflow-hidden rounded-full bg-accent-soft"
+              >
+                <div
+                  class="h-full rounded-full"
+                  [class]="bars[share.status]"
+                  [style.width.%]="share.percent"
+                ></div>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="rounded-xl border border-line bg-white p-5 shadow-panel">
+      <h2 class="mb-3 text-section-title">Resumen financiero</h2>
+      <dl
+        class="grid gap-2 text-data tabular-nums [&_div]:flex [&_div]:justify-between [&_div]:gap-3"
+      >
+        <div>
+          <dt class="text-muted">Monto utilizado</dt>
+          <dd class="font-semibold">{{ item.usedAmount | mxn: 0 }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">Monto disponible</dt>
+          <dd class="font-semibold">{{ available() | mxn: 0 }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">Caducidad</dt>
+          <dd class="font-semibold">{{ item.expiresAt | date: 'dd/MM/yyyy' }}</dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+</div>

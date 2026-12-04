@@ -88,53 +88,46 @@ describe('Modal', () => {
     expect(document.activeElement).toBe(byId('save'));
   });
 
-  it('closes with Escape and gives the focus back to the opener', async () => {
-    const { fixture, key, opener, element } = await render();
+  it('closes with the X button and gives the focus back to the opener', async () => {
+    const { fixture, dialog, opener, element } = await render();
 
-    await key('Escape');
+    dialog.querySelector<HTMLButtonElement>('[aria-label="Cerrar"]')!.click();
+    await fixture.whenStable();
 
     expect(fixture.componentInstance.closeCount).toBe(1);
     expect(element.querySelector('app-modal')).toBeNull();
     expect(document.activeElement).toBe(opener);
   });
 
-  it('closes with the X button', async () => {
-    const { fixture, dialog } = await render();
-
-    dialog.querySelector<HTMLButtonElement>('[aria-label="Cerrar"]')!.click();
-
-    expect(fixture.componentInstance.closeCount).toBe(1);
-  });
-
-  it('closes with a click on the backdrop but not when dragging from inside', async () => {
-    const { fixture, byId, backdrop } = await render();
-
-    byId('name')!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(fixture.componentInstance.closeCount).toBe(0);
-
-    backdrop.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-    backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(fixture.componentInstance.closeCount).toBe(1);
-  });
-
-  it('ignores every close request when it is not dismissible', async () => {
-    const { fixture, key, backdrop, dialog } = await render((host) => host.dismissible.set(false));
+  it('does not close with Escape nor with a click on the backdrop (FE-14)', async () => {
+    const { fixture, key, backdrop } = await render();
 
     await key('Escape');
     backdrop.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     backdrop.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 
     expect(fixture.componentInstance.closeCount).toBe(0);
+  });
+
+  it('keeps the footer buttons outside the scrolling body', async () => {
+    const { byId, dialog } = await render();
+
+    expect(dialog.querySelector('[data-modal-body]')!.contains(byId('save'))).toBe(false);
+  });
+
+  it('hides the X when it is not dismissible', async () => {
+    const { dialog } = await render((host) => host.dismissible.set(false));
+
     expect(dialog.querySelector('[aria-label="Cerrar"]')).toBeNull();
   });
 
   it('locks the page scroll while open', async () => {
     document.documentElement.style.overflow = 'auto';
-    const { key } = await render();
+    const { fixture, dialog } = await render();
     expect(document.documentElement.style.overflow).toBe('hidden');
 
-    await key('Escape');
+    dialog.querySelector<HTMLButtonElement>('[aria-label="Cerrar"]')!.click();
+    await fixture.whenStable();
 
     expect(document.documentElement.style.overflow).toBe('auto');
   });

@@ -1,0 +1,332 @@
+<app-modal
+  size="lg"
+  eyebrow="Registro"
+  title="Generar certificado"
+  [subtitle]="
+    review()
+      ? 'Revisa los datos antes de guardar.'
+      : 'Completa los datos para habilitar una nueva emisión.'
+  "
+  [dismissible]="!saving()"
+  (closed)="close()"
+>
+  @if (serverError(); as error) {
+    <div
+      #alert
+      tabindex="-1"
+      class="mb-4 rounded-md border border-danger px-3 py-2 text-data text-danger"
+      role="alert"
+    >
+      <p>{{ error.message }}</p>
+      @if (error.info.details?.length) {
+        <ul class="mt-1 list-disc pl-5">
+          @for (detail of error.info.details; track $index) {
+            <li>{{ detail }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  @if (review(); as draft) {
+    <!-- El foco llega aquí para leer primero el aviso; no es un control. -->
+    <div
+      #summary
+      data-review
+      tabindex="-1"
+      role="group"
+      aria-label="Resumen del certificado"
+      class="outline-none"
+    >
+      <!-- TODO(BASE): confirmar con producto si habrá edición de certificados. -->
+      <p class="mb-4 text-data text-muted" data-no-edit>
+        Por ahora un certificado no se puede editar después de guardarlo.
+      </p>
+      <dl
+        class="grid gap-x-6 gap-y-4 text-data sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:font-semibold [&_dd]:break-words [&_dt]:text-meta [&_dt]:text-muted"
+      >
+        <div>
+          <dt>Promoción</dt>
+          <dd>{{ draft.promotion }}</dd>
+        </div>
+        <div>
+          <dt>Subpromoción</dt>
+          <dd>{{ draft.subpromotion }}</dd>
+        </div>
+        <div>
+          <dt>Tipo</dt>
+          <dd>{{ draft.type }}</dd>
+        </div>
+        <div>
+          <dt>Fecha de caducidad</dt>
+          <dd>{{ draft.expiresAt | date: 'dd/MM/yyyy' }}</dd>
+        </div>
+        <div>
+          <dt>Monto total autorizado</dt>
+          <dd>{{ draft.totalAmount | mxn }}</dd>
+        </div>
+        <div>
+          <dt>Cantidad de folios</dt>
+          <dd>{{ draft.totalFolios | number }}</dd>
+        </div>
+        <div class="sm:col-span-2">
+          <dt>Descripción</dt>
+          <dd class="whitespace-pre-line">{{ draft.description }}</dd>
+        </div>
+        <div>
+          <dt>RPT autorizados</dt>
+          <dd>{{ draft.authorizedRpts.join(', ') }}</dd>
+        </div>
+        <div>
+          <dt>Validar dirección</dt>
+          <dd>{{ draft.validateAddress ? 'Sí' : 'No' }}</dd>
+        </div>
+      </dl>
+    </div>
+  }
+
+  <form
+    id="certificate-form"
+    [class.hidden]="review()"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    novalidate
+  >
+    <p class="mb-3 text-meta text-muted" id="certificate-required-help">
+      * Campo obligatorio. Complétalos para continuar.
+    </p>
+    <!-- TODO(BASE-5): falta la definición de RPT para explicarlo al usuario. -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-1.5 sm:col-span-2">
+        <label class="text-meta font-medium" for="certificate-id">ID certificado</label>
+        <input
+          class="field-control"
+          id="certificate-id"
+          value="Automático"
+          readonly
+          tabindex="-1"
+          aria-describedby="certificate-id-help"
+        />
+        <p class="text-meta text-muted" id="certificate-id-help">
+          Se asigna automáticamente al guardar.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 content-start gap-1.5">
+        <label class="text-meta font-medium" for="certificate-promotion">Promoción *</label>
+        <input
+          class="field-control"
+          maxlength="90"
+          placeholder="Nombre de promoción"
+          id="certificate-promotion"
+          formControlName="promotion"
+          aria-required="true"
+          [attr.aria-invalid]="invalid('promotion')"
+          [attr.aria-describedby]="invalid('promotion') ? 'certificate-promotion-error' : null"
+        />
+        @if (invalid('promotion')) {
+          <p class="text-meta text-danger" id="certificate-promotion-error">
+            {{ errors.promotion }}
+          </p>
+        }
+      </div>
+      <div class="grid grid-cols-1 content-start gap-1.5">
+        <label class="text-meta font-medium" for="certificate-subpromotion">Subpromoción *</label>
+        <input
+          class="field-control"
+          maxlength="90"
+          placeholder="Nombre de subpromoción"
+          id="certificate-subpromotion"
+          formControlName="subpromotion"
+          aria-required="true"
+          [attr.aria-invalid]="invalid('subpromotion')"
+          [attr.aria-describedby]="
+            invalid('subpromotion') ? 'certificate-subpromotion-error' : null
+          "
+        />
+        @if (invalid('subpromotion')) {
+          <p class="text-meta text-danger" id="certificate-subpromotion-error">
+            {{ errors.subpromotion }}
+          </p>
+        }
+      </div>
+      <div class="grid grid-cols-1 content-start gap-1.5">
+        <label class="text-meta font-medium" for="certificate-type">Tipo *</label>
+        <select
+          class="field-control select-chevron"
+          id="certificate-type"
+          formControlName="type"
+          aria-required="true"
+          [attr.aria-invalid]="invalid('type')"
+          [attr.aria-describedby]="invalid('type') ? 'certificate-type-error' : null"
+        >
+          <option value="" disabled>Selecciona un tipo</option>
+          @for (type of types; track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+        @if (invalid('type')) {
+          <p class="text-meta text-danger" id="certificate-type-error">{{ errors.type }}</p>
+        }
+      </div>
+      <div class="grid grid-cols-1 content-start gap-1.5">
+        <label class="text-meta font-medium" for="certificate-expiresAt"
+          >Fecha de caducidad *</label
+        >
+        <input
+          class="field-control"
+          type="date"
+          [min]="minDate"
+          id="certificate-expiresAt"
+          formControlName="expiresAt"
+          aria-required="true"
+          [attr.aria-invalid]="invalid('expiresAt')"
+          [attr.aria-describedby]="invalid('expiresAt') ? 'certificate-expiresAt-error' : null"
+        />
+        @if (invalid('expiresAt')) {
+          <p class="text-meta text-danger" id="certificate-expiresAt-error">
+            {{ errors.expiresAt }}
+          </p>
+        }
+      </div>
+      <div class="grid grid-cols-1 content-start gap-1.5">
+        <label class="text-meta font-medium" for="certificate-totalAmount"
+          >Monto total autorizado (MXN) *</label
+        >
+        <input
+          class="field-control"
+          type="number"
+          inputmode="decimal"
+          min="0.01"
+          step="0.01"
+          placeholder="0.00"
+          id="certificate-totalAmount"
+          formControlName="totalAmount"
+          aria-required="true"
+          [attr.aria-invalid]="invalid('totalAmount')"
+          [attr.aria-describedby]="invalid('totalAmount') ? 'certificate-totalAmount-error' : null"
+        />
+        @if (form.controls.totalAmount.value; as amount) {
+          <p class="text-meta text-muted tabular-nums" data-amount-preview>{{ amount | mxn }}</p>
+        }
+        @if (invalid('totalAmount')) {
+          <p class="text-meta text-danger" id="certificate-totalAmount-error">
+            {{ errors.totalAmount }}
+          </p>
+        }
+      </div>
+      <div class="grid grid-cols-1 content-start gap-1.5">
+        <label class="text-meta font-medium" for="certificate-totalFolios"
+          >Cantidad de folios *</label
+        >
+        <input
+          class="field-control"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          step="1"
+          placeholder="Ej. 500"
+          id="certificate-totalFolios"
+          formControlName="totalFolios"
+          aria-required="true"
+          [attr.aria-invalid]="invalid('totalFolios')"
+          [attr.aria-describedby]="invalid('totalFolios') ? 'certificate-totalFolios-error' : null"
+        />
+        @if (invalid('totalFolios')) {
+          <p class="text-meta text-danger" id="certificate-totalFolios-error">
+            {{ errors.totalFolios }}
+          </p>
+        }
+      </div>
+      <div class="grid grid-cols-1 content-start gap-1.5 sm:col-span-2">
+        <label class="text-meta font-medium" for="certificate-description">Descripción *</label>
+        <textarea
+          class="field-control"
+          rows="3"
+          placeholder="Describe el propósito y condiciones del certificado"
+          [attr.maxlength]="descriptionMax"
+          id="certificate-description"
+          formControlName="description"
+          aria-required="true"
+          [attr.aria-invalid]="invalid('description')"
+          [attr.aria-describedby]="invalid('description') ? 'certificate-description-error' : null"
+        ></textarea>
+        @if (invalid('description')) {
+          <p class="text-meta text-danger" id="certificate-description-error">
+            {{ errors.description }}
+          </p>
+        }
+      </div>
+      <div class="grid grid-cols-1 content-start gap-1.5 sm:col-span-2">
+        <label class="text-meta font-medium" for="certificate-rpts">RPT autorizados *</label>
+        <input
+          class="field-control"
+          placeholder="Centro, Norte, Nacional"
+          id="certificate-rpts"
+          formControlName="rpts"
+          aria-required="true"
+          [attr.aria-invalid]="invalid('rpts')"
+          [attr.aria-describedby]="
+            invalid('rpts') ? 'certificate-rpts-error' : 'certificate-rpts-help'
+          "
+        />
+        <p class="text-meta text-muted" id="certificate-rpts-help">Separa cada RPT con una coma.</p>
+        @if (invalid('rpts')) {
+          <p class="text-meta text-danger" id="certificate-rpts-error">{{ errors.rpts }}</p>
+        }
+      </div>
+
+      <label class="flex items-center gap-2 text-data sm:col-span-2">
+        <input type="checkbox" class="size-4 accent-accent" formControlName="validateAddress" />
+        Validar dirección al utilizar el certificado
+      </label>
+    </div>
+  </form>
+
+  <button
+    modalFooter
+    appButton
+    type="button"
+    variant="secondary"
+    [disabled]="saving()"
+    (click)="close()"
+  >
+    Cancelar
+  </button>
+  @if (review()) {
+    <button
+      modalFooter
+      appButton
+      type="button"
+      variant="secondary"
+      [disabled]="saving()"
+      (click)="back()"
+    >
+      Regresar
+    </button>
+  }
+  @if (review()) {
+    <button
+      modalFooter
+      appButton
+      type="button"
+      data-confirm
+      [loading]="saving()"
+      [disabled]="saving()"
+      (click)="confirm($event)"
+    >
+      Guardar certificado
+    </button>
+  } @else {
+    <button
+      modalFooter
+      appButton
+      type="submit"
+      form="certificate-form"
+      aria-describedby="certificate-required-help"
+      [disabled]="form.invalid"
+    >
+      Revisar
+    </button>
+  }
+</app-modal>

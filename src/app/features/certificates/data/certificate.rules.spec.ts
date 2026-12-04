@@ -1,5 +1,10 @@
 import { CertificateDraft } from './certificate.model';
-import { parseRpts, resolveInitialStatus, validateCertificateDraft } from './certificate.rules';
+import {
+  hasAtMostTwoDecimals,
+  parseRpts,
+  resolveInitialStatus,
+  validateCertificateDraft,
+} from './certificate.rules';
 
 const VALID_DRAFT: CertificateDraft = {
   promotion: 'ARA',
@@ -18,6 +23,10 @@ describe('parseRpts', () => {
     expect(parseRpts(' Centro, Norte ,, Nacional ,')).toEqual(['Centro', 'Norte', 'Nacional']);
   });
 
+  it('drops duplicates ignoring case and keeps the first spelling (T-CER-08)', () => {
+    expect(parseRpts('Centro, norte, CENTRO , Norte')).toEqual(['Centro', 'norte']);
+  });
+
   it('returns an empty list for blank input', () => {
     expect(parseRpts('  ')).toEqual([]);
   });
@@ -31,6 +40,13 @@ describe('resolveInitialStatus', () => {
   it('is Activo when it expires today or later', () => {
     expect(resolveInitialStatus('2026-12-03', '2026-12-03')).toBe('Activo');
     expect(resolveInitialStatus('2027-01-01', '2026-12-03')).toBe('Activo');
+  });
+});
+
+describe('hasAtMostTwoDecimals', () => {
+  it('detects a third decimal', () => {
+    expect(hasAtMostTwoDecimals(1500.5)).toBe(true);
+    expect(hasAtMostTwoDecimals(10.005)).toBe(false);
   });
 });
 
@@ -53,6 +69,12 @@ describe('validateCertificateDraft', () => {
   ])('rejects an invalid %s', (_field, override) => {
     expect(validateCertificateDraft({ ...VALID_DRAFT, ...override })).toBe(
       'Revisa los campos obligatorios. El monto, los folios y los RPT deben ser válidos.',
+    );
+  });
+
+  it.each(['2026-12-02', '2026-12-03'])('rejects an expiry date not in the future: %s', (date) => {
+    expect(validateCertificateDraft({ ...VALID_DRAFT, expiresAt: date }, '2026-12-03')).toBe(
+      'La fecha de caducidad debe ser posterior a hoy.',
     );
   });
 

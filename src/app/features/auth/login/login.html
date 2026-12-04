@@ -1,50 +1,171 @@
-<main class="flex min-h-screen items-center justify-center p-6">
-  <form
-    class="grid w-full max-w-sm gap-4 rounded-lg border border-line p-6"
-    [formGroup]="form"
-    (ngSubmit)="submit()"
-    novalidate
-  >
-    <h1 class="text-xl font-semibold">Iniciar sesión</h1>
-    <p class="text-sm text-muted">Ingresa tus credenciales para continuar.</p>
-
-    @if (error(); as message) {
-      <p class="rounded border border-danger px-3 py-2 text-sm text-danger" role="alert">
-        {{ message }}
+<main class="grid min-h-dvh grid-rows-[auto_1fr] lg:grid-cols-2 lg:grid-rows-1">
+  <section class="flex flex-col bg-accent text-white">
+    <app-signature-stripe />
+    <div class="flex flex-1 flex-col justify-between gap-6 px-6 py-6 lg:px-14 lg:py-12">
+      <!-- TODO(FE-11): logo y nombre comercial cuando se reciban los recursos. -->
+      <p class="flex items-center gap-2.5 text-body font-bold tracking-[0.04em]">
+        <span
+          aria-hidden="true"
+          class="grid size-8 shrink-0 place-items-center rounded-md bg-brand-yellow text-brand-ink"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="size-[18px]"
+          >
+            <path d="M7 3h7l4 4v14H7z" />
+            <path d="M14 3v4h4M10 12h5M10 16h5" />
+          </svg>
+        </span>
+        GESTIÓN CERTIFICADOS
       </p>
-    }
 
-    <label class="grid gap-1 text-sm">
-      Correo
-      <input
-        class="rounded border border-line px-3 py-2"
-        type="email"
-        formControlName="email"
-        autocomplete="username"
-      />
-    </label>
+      <div class="max-w-lg">
+        <div aria-hidden="true" class="relative mb-10 hidden h-44 w-[340px] max-w-full lg:block">
+          <div
+            class="absolute inset-y-0 right-0 left-3.5 -rotate-6 rounded-2xl border border-white/15 bg-white/5"
+          ></div>
+          <div
+            class="absolute inset-x-0 top-3 right-2.5 bottom-1 flex -rotate-1 flex-col justify-between rounded-2xl bg-white p-5 text-brand-ink shadow-[0_15px_35px_rgba(0,0,0,0.22)]"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-label text-muted">CERTIFICADO DE REGALO</p>
+                <p class="mt-2 text-3xl font-bold tracking-[-0.03em]">$1,000</p>
+              </div>
+              <span class="size-6 shrink-0 rounded-full bg-brand-yellow"></span>
+            </div>
+            <div
+              class="flex justify-between gap-3 border-t border-dashed border-line pt-2.5 text-label tracking-normal text-muted"
+            >
+              <span>Código GC-8F2K-41QK</span>
+              <span>Vigente</span>
+            </div>
+          </div>
+        </div>
 
-    <label class="grid gap-1 text-sm">
-      Contraseña
-      <input
-        class="rounded border border-line px-3 py-2"
-        type="password"
-        formControlName="password"
-        autocomplete="current-password"
-      />
-    </label>
+        <p class="text-xl leading-tight font-bold text-balance lg:text-4xl">
+          Emite, controla y canjea certificados de regalo en un solo lugar.
+        </p>
+        <p class="mt-3 text-body text-white/70">
+          Consulta saldos, vigencias y canjes de todas tus sucursales.
+        </p>
+      </div>
 
-    <label class="flex items-center gap-2 text-sm">
-      <input type="checkbox" formControlName="rememberSession" />
-      Recordar sesión
-    </label>
+      <!-- TODO(FE-11): nombre de la empresa. -->
+      <p class="hidden text-label text-white/60 uppercase lg:block">© 2026 [NOMBRE EMPRESA]</p>
+    </div>
+  </section>
 
-    <button
-      class="rounded bg-accent px-4 py-2 text-white disabled:opacity-60"
-      type="submit"
-      [disabled]="loading()"
-    >
-      {{ loading() ? 'Entrando…' : 'Entrar' }}
-    </button>
-  </form>
+  <section class="grid place-items-center px-6 py-10">
+    <form class="grid w-full max-w-sm gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div>
+        <h1 class="text-page-title">Iniciar sesión</h1>
+        <p class="mt-1 text-body text-muted">Ingresa tus credenciales para continuar.</p>
+      </div>
+
+      @if (error(); as message) {
+        <p class="rounded-md border border-danger px-3 py-2 text-data text-danger" role="alert">
+          {{ message }}
+        </p>
+      }
+
+      <div class="grid gap-1.5">
+        <label class="text-meta font-medium" for="email">Usuario (correo)</label>
+        <input
+          class="field-control"
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          placeholder="nombre.usuario@empresa.com"
+          [attr.aria-invalid]="invalid('email')"
+          [attr.aria-describedby]="invalid('email') ? 'email-error' : null"
+        />
+        @if (invalid('email')) {
+          <p class="text-meta text-danger" id="email-error">Ingresa un correo válido.</p>
+        }
+      </div>
+
+      <div class="grid gap-1.5">
+        <div class="flex items-center justify-between gap-3">
+          <label class="text-meta font-medium" for="password">Contraseña</label>
+          <button
+            type="button"
+            class="text-link text-meta underline"
+            (click)="help.set(forgotPasswordMessage)"
+          >
+            ¿Olvidaste tu contraseña?
+          </button>
+        </div>
+        <div class="relative">
+          <input
+            class="field-control pr-11"
+            id="password"
+            formControlName="password"
+            autocomplete="current-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            [attr.aria-invalid]="invalid('password')"
+            [attr.aria-describedby]="invalid('password') ? 'password-error' : null"
+          />
+          <button
+            type="button"
+            data-password-toggle
+            class="absolute inset-y-0 right-1 my-auto grid size-8 place-items-center rounded-md text-muted hover:text-ink"
+            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+            (click)="showPassword.set(!showPassword())"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              class="size-4"
+            >
+              <path d="M2.5 10s2.6-4.5 7.5-4.5 7.5 4.5 7.5 4.5-2.6 4.5-7.5 4.5S2.5 10 2.5 10Z" />
+              <circle cx="10" cy="10" r="2" />
+              @if (showPassword()) {
+                <path d="M4 16 16 4" />
+              }
+            </svg>
+          </button>
+        </div>
+        @if (invalid('password')) {
+          <p class="text-meta text-danger" id="password-error">Ingresa tu contraseña.</p>
+        }
+        <p class="text-meta text-muted empty:hidden" role="status" data-forgot-help>
+          {{ help() === forgotPasswordMessage ? help() : '' }}
+        </p>
+      </div>
+
+      <label class="flex items-center gap-2 text-meta">
+        <input type="checkbox" class="size-4 accent-accent" formControlName="rememberSession" />
+        Recordar sesión
+      </label>
+
+      <button appButton type="submit" class="w-full" [loading]="loading()" [disabled]="loading()">
+        Entrar
+      </button>
+
+      <p class="text-center text-meta text-muted">
+        ¿Problemas para entrar?
+        <button
+          type="button"
+          class="text-link font-semibold underline"
+          (click)="help.set(contactAdminMessage)"
+        >
+          Contacta al administrador
+        </button>
+      </p>
+      <p class="text-center text-meta text-muted empty:hidden" role="status">
+        {{ help() === contactAdminMessage ? help() : '' }}
+      </p>
+    </form>
+  </section>
 </main>

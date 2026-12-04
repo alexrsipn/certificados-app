@@ -1,0 +1,73 @@
+<table
+  class="min-w-[960px] [&_td]:px-2! [&_th]:px-2! [&_td:first-child]:pl-5! [&_th:first-child]:pl-5!"
+>
+  <caption class="sr-only">
+    Certificados
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">ID</th>
+      <th scope="col">Promoción</th>
+      <th scope="col">Subpromoción</th>
+      <th scope="col">Tipo</th>
+      <th scope="col" class="text-right">Folios</th>
+      <th scope="col" class="text-right">Monto total</th>
+      <th scope="col" class="text-right">Monto disponible</th>
+      <th scope="col">Caducidad</th>
+      <th scope="col" class="max-sm:hidden">Estado</th>
+      <th scope="col"><span class="sr-only">Acciones</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (item of items(); track item.id) {
+      <tr class="group cursor-pointer" (click)="open($event, item)">
+        <td class="font-semibold">
+          <a
+            class="text-link underline decoration-muted/40"
+            [routerLink]="['/certificados', item.id]"
+            >{{ item.id }}</a
+          >
+          <!-- En móvil el estado va bajo el ID: su columna quedaría fuera de pantalla. -->
+          <div class="mt-1 sm:hidden" data-mobile-status>
+            <app-status-badge [tone]="tones[item.status]">{{ item.status }}</app-status-badge>
+          </div>
+        </td>
+        <td class="whitespace-normal!">{{ item.promotion }}</td>
+        <td class="whitespace-normal!">{{ item.subpromotion }}</td>
+        <td>{{ item.type }}</td>
+        <td class="text-right">{{ item.totalFolios | number }}</td>
+        <!-- TODO(FE-5): 0 decimales en listados de certificados. -->
+        <td class="text-right">{{ item.totalAmount | mxn: 0 }}</td>
+        <td class="text-right">{{ available(item) | mxn: 0 }}</td>
+        <td>{{ item.expiresAt | date: 'dd/MM/yyyy' }}</td>
+        <td class="max-sm:hidden">
+          <app-status-badge [tone]="tones[item.status]">{{ item.status }}</app-status-badge>
+        </td>
+        <td>
+          <!-- Atajo con el cursor; por teclado se entra con el ID. En móvil y táctil se oculta. -->
+          <a
+            data-row-open
+            tabindex="-1"
+            aria-hidden="true"
+            title="Ver detalle"
+            class="grid size-7 place-items-center rounded-md text-brand-ink opacity-0 group-hover:opacity-100 hover:text-brand-magenta max-sm:hidden pointer-coarse:hidden"
+            [routerLink]="['/certificados', item.id]"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="size-4"
+            >
+              <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+              <circle cx="12" cy="12" r="2.8" />
+            </svg>
+          </a>
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

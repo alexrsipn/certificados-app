@@ -11,7 +11,12 @@
         <!-- En pantallas < sm solo se muestra la página actual. -->
         <li class="inline max-sm:not-last:hidden">
           @if (crumb.link) {
-            <a class="text-link" [routerLink]="crumb.url">{{ crumb.label }}</a>
+            <a
+              class="text-link"
+              [routerLink]="crumb.url"
+              [queryParams]="queryMemory.get(crumb.url)"
+              >{{ crumb.label }}</a
+            >
           } @else if (last) {
             <span class="font-semibold text-ink" aria-current="page">{{ crumb.label }}</span>
           } @else {

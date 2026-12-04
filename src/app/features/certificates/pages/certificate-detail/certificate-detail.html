@@ -1,2 +1,50 @@
-<h1 class="text-xl font-semibold">Detalle del certificado</h1>
-<p class="mt-2 text-sm text-muted">Pantalla en construcción.</p>
+@if (detail.isLoading()) {
+  <p class="py-14 text-center text-meta text-muted" role="status">Cargando…</p>
+} @else if (errorMessage(); as message) {
+  <app-empty-state title="No pudimos cargar el certificado" [message]="message" role="alert">
+    <button appButton type="button" variant="secondary" (click)="detail.reload()">
+      Reintentar
+    </button>
+  </app-empty-state>
+} @else if (certificate(); as item) {
+  <!-- En móvil queda a la derecha, al alcance del pulgar, y con un área mayor. -->
+  <div class="mb-3 flex max-sm:justify-end">
+    <a
+      class="text-link text-meta font-semibold max-sm:py-2.5"
+      routerLink="/certificados"
+      [queryParams]="listParams"
+    >
+      ← Volver al listado
+    </a>
+  </div>
+
+  <app-page-header [title]="item.promotion" [subtitle]="item.id + ' · ' + item.subpromotion">
+    @if (action(); as folios) {
+      @if (folios.blocked; as reason) {
+        <div class="grid justify-items-start gap-1 sm:justify-items-end">
+          <button appButton type="button" disabled aria-describedby="folio-action-reason">
+            {{ folios.label }}
+          </button>
+          <p class="text-meta text-muted" id="folio-action-reason">{{ reason }}</p>
+        </div>
+      } @else {
+        <a appButton data-folio-action [routerLink]="['/certificados', item.id, 'folios']">
+          {{ folios.label }}
+        </a>
+      }
+    }
+  </app-page-header>
+
+  <p class="-mt-4 mb-4 text-meta text-muted">
+    Creado el {{ item.createdAt | date: 'dd/MM/yyyy' }} por {{ item.createdBy }}
+  </p>
+
+  <app-certificate-summary [certificate]="item" />
+} @else {
+  <app-empty-state
+    title="No encontramos este certificado"
+    message="El registro puede haberse eliminado o el identificador no es válido."
+  >
+    <a appButton routerLink="/certificados" [queryParams]="listParams">Volver al listado</a>
+  </app-empty-state>
+}

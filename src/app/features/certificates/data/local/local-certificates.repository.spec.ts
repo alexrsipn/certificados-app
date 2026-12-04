@@ -156,11 +156,10 @@ describe('LocalCertificatesRepository', () => {
       expect((await firstValueFrom(repository.create(DRAFT))).id).toBe('CERT-000132');
     });
 
-    it('creates an expired certificate as Vencido', async () => {
-      const created = await firstValueFrom(
-        repository.create({ ...DRAFT, expiresAt: '2000-01-01' }),
-      );
-      expect(created.status).toBe('Vencido');
+    it('rejects an expiry date that is not in the future', async () => {
+      await expect(
+        firstValueFrom(repository.create({ ...DRAFT, expiresAt: '2000-01-01' })),
+      ).rejects.toThrow('La fecha de caducidad debe ser posterior a hoy.');
     });
 
     it('rejects an invalid draft', async () => {
