@@ -14,7 +14,7 @@
   <label class="grid gap-1.5 text-meta font-medium">
     Tipo
     <select class="field-control" formControlName="type">
-      <option value="">Todos los tipos</option>
+      <option value="">Todos</option>
       @for (type of typeOptions(); track type) {
         <option [value]="type">{{ type }}</option>
       }
@@ -23,7 +23,7 @@
   <label class="grid gap-1.5 text-meta font-medium">
     Estado
     <select class="field-control" formControlName="status">
-      <option value="">Todos los estados</option>
+      <option value="">Todos</option>
       @for (status of statuses; track status) {
         <option [value]="status">{{ status }}</option>
       }
