@@ -59,3 +59,7 @@
     }
   }
 </app-data-table>
+
+@if (creating()) {
+  <app-certificate-form-modal (closed)="creating.set(false)" (created)="onCreated($event)" />
+}

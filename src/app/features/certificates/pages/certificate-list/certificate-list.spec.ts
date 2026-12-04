@@ -2,12 +2,14 @@ import { registerLocaleData } from '@angular/common';
 import localeEsMx from '@angular/common/locales/es-MX';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { SessionUser } from '../../../../core/auth/auth.model';
 import { SessionStore } from '../../../../core/auth/session.store';
 import { ADMIN_USER, BASIC_USER } from '../../../../core/auth/testing';
+import { CertificateFormModal } from '../../components/certificate-form-modal/certificate-form-modal';
 import { CertificatesRepository } from '../../data/certificates.repository';
 import { LocalCertificatesRepository } from '../../data/local/local-certificates.repository';
 import { CertificateList } from './certificate-list';
@@ -84,6 +86,20 @@ describe('CertificateList (P01)', () => {
 
     expect(element.textContent).toContain('Aún no hay certificados');
     expect(button('Limpiar filtros')).toBeUndefined();
+  });
+
+  it('opens the modal and goes to the new certificate after saving (FE-4)', async () => {
+    const { harness, element, button, router } = await render();
+    button('Generar certificado')!.click();
+    await harness.fixture.whenStable();
+    const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const modal = harness.fixture.debugElement.query(By.directive(CertificateFormModal));
+    (modal.componentInstance as CertificateFormModal).created.emit({ id: 'CERT-000131' } as never);
+    await harness.fixture.whenStable();
+
+    expect(element.querySelector('app-certificate-form-modal')).toBeNull();
+    expect(navigate).toHaveBeenCalledWith(['CERT-000131'], expect.anything());
   });
 
   it('shows "+ Generar certificado" only to ADMIN (T-PER-01)', async () => {

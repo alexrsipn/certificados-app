@@ -10,9 +10,12 @@ import { DataTable } from '../../../../shared/ui/data-table/data-table';
 import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
 import { PageHeader } from '../../../../shared/ui/page-header/page-header';
 import { Paginator } from '../../../../shared/ui/paginator/paginator';
+import { ToastService } from '../../../../shared/ui/toast/toast.service';
 import { toQueryParams } from '../../../../shared/util/query-params';
 import { CertificateFilters } from '../../components/certificate-filters/certificate-filters';
+import { CertificateFormModal } from '../../components/certificate-form-modal/certificate-form-modal';
 import { CertificateTable } from '../../components/certificate-table/certificate-table';
+import { Certificate } from '../../data/certificate.model';
 import { CertificatesRepository } from '../../data/certificates.repository';
 import { CertificateFilterValues, hasFilters, readCertificateQuery } from './certificate-query';
 
@@ -22,6 +25,7 @@ import { CertificateFilterValues, hasFilters, readCertificateQuery } from './cer
   imports: [
     Button,
     CertificateFilters,
+    CertificateFormModal,
     CertificateTable,
     DataTable,
     EmptyState,
@@ -36,6 +40,7 @@ export class CertificateList {
   private readonly repository = inject(CertificatesRepository);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
   private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
 
   protected readonly createPermission = PERMISSIONS.certificadosCrear;
@@ -60,6 +65,13 @@ export class CertificateList {
     if (!error) return null;
     return error instanceof AppError ? error.message : 'No pudimos cargar los certificados.';
   });
+
+  /** TODO(FE-4): suposición del plan: cerrar, avisar y abrir el detalle del nuevo certificado. */
+  protected onCreated(certificate: Certificate): void {
+    this.creating.set(false);
+    this.toast.success(`Certificado ${certificate.id} generado.`);
+    void this.router.navigate([certificate.id], { relativeTo: this.route });
+  }
 
   protected search(filters: CertificateFilterValues): void {
     this.navigate({ ...filters, page: 1, pageSize: this.query().pageSize });
