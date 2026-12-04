@@ -6,3 +6,14 @@ export function normalizeText(value: string): string {
     .toLowerCase()
     .trim();
 }
+
+/** Iniciales para avatares: primera letra de hasta dos palabras, en mayúsculas. */
+export function initials(name: string): string {
+  const letters = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toLocaleUpperCase('es-MX'));
+  return letters.join('') || '?';
+}

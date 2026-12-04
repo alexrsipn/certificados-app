@@ -1,10 +1,12 @@
+import { ROLES, Role } from '../../../core/auth/permissions';
 import { PageQuery } from '../../../core/pagination/page.model';
 
 export const USER_STATUSES = ['Activo', 'Inactivo'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 
-export const USER_ROLES = ['ADMIN', 'USUARIO'] as const;
-export type UserRole = (typeof USER_ROLES)[number];
+/** Los roles del portal viven en `core/auth/permissions.ts`; aquí se conservan los nombres. */
+export const USER_ROLES = ROLES;
+export type UserRole = Role;
 
 export interface ManagedUser {
   /** `USR-NNN`. Lo asigna el servidor. */

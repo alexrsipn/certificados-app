@@ -1,16 +1,39 @@
 @import 'tailwindcss';
 
 @theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+
   --color-ink: #252525;
   --color-muted: #737373;
   --color-line: #e2e2e0;
   --color-accent: #202020;
   --color-accent-soft: #eeeeec;
   --color-ochre: #d8ae32;
+  --color-ochre-ink: #876329;
   --color-danger: #a64c43;
+
+  --shadow-panel: 0 12px 36px rgb(0 0 0 / 0.045);
+
+  --animate-enter: enter 0.2s ease both;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 }
 
 @layer base {
+  /* El modal bloquea el scroll; reservar el canal evita que la página se desplace. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     @apply bg-white text-ink antialiased;
   }

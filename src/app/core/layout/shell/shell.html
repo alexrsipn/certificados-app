@@ -1,0 +1,41 @@
+<app-sidebar [open]="navOpen()" (navigated)="closeNav()" />
+
+@if (navOpen()) {
+  <button
+    type="button"
+    aria-label="Cerrar menú"
+    class="fixed inset-0 z-30 bg-black/40 lg:hidden"
+    (click)="closeNav()"
+  ></button>
+}
+
+<div class="flex min-h-dvh flex-col lg:pl-64">
+  <app-topbar>
+    <button
+      #menuButton
+      topbarStart
+      type="button"
+      aria-controls="app-sidebar"
+      class="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-white text-ink lg:hidden"
+      [attr.aria-expanded]="navOpen()"
+      [attr.aria-label]="navOpen() ? 'Cerrar menú' : 'Abrir menú'"
+      (click)="toggleNav()"
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        class="size-[18px]"
+      >
+        <path d="M4 7h16M4 12h16M4 17h16" />
+      </svg>
+    </button>
+  </app-topbar>
+
+  <main class="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6 sm:py-8">
+    <router-outlet />
+  </main>
+</div>

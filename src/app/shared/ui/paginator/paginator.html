@@ -1,0 +1,44 @@
+<div
+  class="flex flex-col gap-3 px-5 py-3 text-[11px] text-muted sm:flex-row sm:items-center sm:justify-between"
+>
+  <p aria-live="polite">Mostrando {{ shown() }} de {{ total() }} {{ itemLabel() }}</p>
+
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <label class="flex items-center gap-2">
+      Filas por página
+      <select
+        class="h-8 cursor-pointer rounded-md border border-line bg-white px-2 text-[11px] text-ink outline-none focus:border-muted focus:ring-3 focus:ring-black/5"
+        (change)="changeSize($event)"
+      >
+        @for (option of pageSizeOptions(); track option) {
+          <option [value]="option" [selected]="option === pageSize()">{{ option }}</option>
+        }
+      </select>
+    </label>
+
+    <span>Página {{ page() }} de {{ pageCount() }}</span>
+
+    <div class="flex gap-1.5">
+      <button
+        appButton
+        type="button"
+        variant="secondary"
+        size="sm"
+        [disabled]="!hasPrevious()"
+        (click)="goTo(page() - 1)"
+      >
+        Anterior
+      </button>
+      <button
+        appButton
+        type="button"
+        variant="secondary"
+        size="sm"
+        [disabled]="!hasNext()"
+        (click)="goTo(page() + 1)"
+      >
+        Siguiente
+      </button>
+    </div>
+  </div>
+</div>
