@@ -277,9 +277,15 @@ describe('LocalCertificatesRepository', () => {
         repository.generateFolios('CERT-000126', { quantity: 3, amountPerFolio: 10 }),
       );
       await firstValueFrom(
-        repository.updateFolioStatus([folios[0].code, folios[2].code], 'Robo / Extravío'),
+        repository.updateFolioStatus(
+          'CERT-000126',
+          [folios[0].code, folios[2].code],
+          'Robo / Extravío',
+        ),
       );
-      await firstValueFrom(repository.updateFolioStatus([folios[1].code], 'Caducado'));
+      await firstValueFrom(
+        repository.updateFolioStatus('CERT-000126', [folios[1].code], 'Caducado'),
+      );
 
       const all = await firstValueFrom(repository.listAllFolios('CERT-000126'));
       expect(all.map((folio) => folio.status)).toEqual([
@@ -293,6 +299,35 @@ describe('LocalCertificatesRepository', () => {
         'Robo / Extravío': 2,
         Caducado: 1,
       });
+    });
+
+    it('rejects the whole change when a folio is not Vigente (T-FOL-12)', async () => {
+      await expect(
+        firstValueFrom(
+          repository.updateFolioStatus(
+            'CERT-000125',
+            ['FOL-000125-000001', 'FOL-000125-000011'],
+            'Caducado',
+          ),
+        ),
+      ).rejects.toThrow('Solo se pueden marcar folios vigentes. Revisa FOL-000125-000011');
+      const certificate = await firstValueFrom(repository.getById('CERT-000125'));
+      expect(certificate?.folioCounts.Vigente).toBe(10);
+      expect(certificate?.folioCounts.Caducado).toBe(3);
+    });
+
+    it('rejects folios of another certificate', async () => {
+      await expect(
+        firstValueFrom(
+          repository.updateFolioStatus('CERT-000127', ['FOL-000125-000001'], 'Caducado'),
+        ),
+      ).rejects.toThrow('No encontramos el folio FOL-000125-000001 en este certificado.');
+    });
+
+    it('rejects an unknown certificate', async () => {
+      await expect(
+        firstValueFrom(repository.updateFolioStatus('CERT-999999', ['X'], 'Caducado')),
+      ).rejects.toThrow('No se encontró el certificado seleccionado.');
     });
   });
 });

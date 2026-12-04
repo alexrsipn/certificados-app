@@ -9,6 +9,7 @@ import { Certificate, CertificateDraft, CertificateQuery } from '../certificate.
 import { resolveInitialStatus, validateCertificateDraft } from '../certificate.rules';
 import { CertificatesRepository } from '../certificates.repository';
 import { validateFolioBatch, batchTotal } from '../folio-batch.rules';
+import { validateFolioStatusChange } from '../folio-status.rules';
 import {
   Folio,
   FolioBatchRequest,
@@ -116,7 +117,7 @@ export class LocalCertificatesRepository extends CertificatesRepository {
       const certificate = this.certificates.find((item) => item.id === certificateId);
       if (!certificate) throw new AppError(NOT_FOUND_MESSAGE);
       const error = validateFolioBatch(certificate, request);
-      if (error) throw new AppError(error);
+      if (error) throw new AppError(error.message);
 
       const amount = roundMoney(request.amountPerFolio);
       const number = certificateNumber(certificate.id);
@@ -138,12 +139,24 @@ export class LocalCertificatesRepository extends CertificatesRepository {
     });
   }
 
-  // La regla de transición (solo Vigente → Robo/Caducado, documento base 7.2) llega en la Fase 3.
-  updateFolioStatus(codes: string[], status: FolioStatusChange): Observable<void> {
+  updateFolioStatus(
+    certificateId: string,
+    codes: readonly string[],
+    status: FolioStatusChange,
+  ): Observable<void> {
     return defer(() => {
+      if (!this.certificates.some((item) => item.id === certificateId)) {
+        throw new AppError(NOT_FOUND_MESSAGE);
+      }
+      const error = validateFolioStatusChange(this.foliosOf(certificateId), codes);
+      if (error) throw new AppError(error);
+
+      // TODO(BASE-4): falta definir si un folio Robo / Extravío o Caducado libera su monto.
       const selected = new Set(codes);
       this.folios = this.folios.map((folio) =>
-        selected.has(folio.code) ? { ...folio, status } : folio,
+        folio.certificateId === certificateId && selected.has(folio.code)
+          ? { ...folio, status }
+          : folio,
       );
       return of(undefined);
     });

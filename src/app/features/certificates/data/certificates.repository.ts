@@ -29,5 +29,13 @@ export abstract class CertificatesRepository {
   /** Genera un lote y devuelve los folios creados. */
   abstract generateFolios(certificateId: string, request: FolioBatchRequest): Observable<Folio[]>;
 
-  abstract updateFolioStatus(codes: string[], status: FolioStatusChange): Observable<void>;
+  /**
+   * Marca folios `Vigente` del certificado como `Robo / Extravío` o `Caducado`. Atómico: si
+   * alguno no cumple, se rechaza el cambio completo con `AppError` (documento base 7.2).
+   */
+  abstract updateFolioStatus(
+    certificateId: string,
+    codes: readonly string[],
+    status: FolioStatusChange,
+  ): Observable<void>;
 }
