@@ -1,4 +1,5 @@
 import { Certificate } from './certificate.model';
+import { emptyFolioCounts } from './folio.model';
 import { batchTotal, validateFolioBatch } from './folio-batch.rules';
 
 function certificate(overrides: Partial<Certificate> = {}): Certificate {
@@ -14,8 +15,10 @@ function certificate(overrides: Partial<Certificate> = {}): Certificate {
     authorizedRpts: ['Centro'],
     totalFolios: 10,
     availableFolios: 10,
-    reservedFolios: 0,
     usedAmount: 0,
+    folioCounts: emptyFolioCounts(),
+    createdAt: '2026-12-01T10:00:00-06:00',
+    createdBy: 'Ana López Ramírez',
     status: 'Activo',
     ...overrides,
   };
