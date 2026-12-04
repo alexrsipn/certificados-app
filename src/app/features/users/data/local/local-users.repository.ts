@@ -4,15 +4,22 @@ import { Page } from '../../../../core/pagination/page.model';
 import { paginate } from '../../../../core/pagination/paginate';
 import { AppError } from '../../../../shared/models/app-error';
 import { normalizeText } from '../../../../shared/util/text';
-import { ManagedUser, UserDraft, UserQuery } from '../user.model';
+import { ManagedUser, UserDraft, UserQuery, UserUpdate } from '../user.model';
 import {
   DUPLICATE_EMAIL_MESSAGE,
   USER_NOT_FOUND_MESSAGE,
   normalizeUserDraft,
   validateUserDraft,
+  validateUserUpdate,
 } from '../user.rules';
 import { UsersRepository } from '../users.repository';
 import { USERS_SEED } from './users.seed';
+
+/**
+ * Autor de los cambios hechos con el repositorio `local`.
+ * TODO(FE-1): con la sesión real (Fase 1) el servidor toma el usuario autenticado.
+ */
+export const LOCAL_ACTOR = 'Usuario local';
 
 /**
  * Repositorio en memoria para desarrollar sin backend. El estado se reinicia al recargar y
@@ -38,7 +45,8 @@ export class LocalUsersRepository extends UsersRepository {
 
   create(draft: UserDraft): Observable<ManagedUser> {
     return defer(() => {
-      this.assertValid(draft);
+      const error = validateUserDraft(draft);
+      if (error) throw new AppError(error);
       const normalized = normalizeUserDraft(draft);
       this.assertEmailAvailable(normalized.email);
 
@@ -46,37 +54,41 @@ export class LocalUsersRepository extends UsersRepository {
         (max, user) => Math.max(max, Number(user.id.split('-')[1]) || 0),
         0,
       );
+      const now = new Date().toISOString();
       const created: ManagedUser = {
         ...normalized,
         id: `USR-${String(highest + 1).padStart(3, '0')}`,
+        createdAt: now,
+        updatedAt: now,
+        updatedBy: LOCAL_ACTOR,
       };
       this.users = [...this.users, created];
       return of({ ...created });
     });
   }
 
-  update(id: string, draft: UserDraft): Observable<ManagedUser> {
+  update(id: string, changes: UserUpdate): Observable<ManagedUser> {
     return defer(() => {
-      if (!this.users.some((user) => user.id === id)) throw new AppError(USER_NOT_FOUND_MESSAGE);
-      this.assertValid(draft);
-      const normalized = normalizeUserDraft(draft);
-      this.assertEmailAvailable(normalized.email, id);
+      const current = this.users.find((user) => user.id === id);
+      if (!current) throw new AppError(USER_NOT_FOUND_MESSAGE);
+      const error = validateUserUpdate(changes);
+      if (error) throw new AppError(error);
 
-      const updated: ManagedUser = { ...normalized, id };
+      const updated: ManagedUser = {
+        ...current,
+        name: changes.name.trim(),
+        role: changes.role,
+        status: changes.status,
+        updatedAt: new Date().toISOString(),
+        updatedBy: LOCAL_ACTOR,
+      };
       this.users = this.users.map((user) => (user.id === id ? updated : user));
       return of({ ...updated });
     });
   }
 
-  private assertValid(draft: UserDraft): void {
-    const error = validateUserDraft(draft);
-    if (error) throw new AppError(error);
-  }
-
-  private assertEmailAvailable(email: string, excludingId?: string): void {
-    const taken = this.users.some(
-      (user) => user.id !== excludingId && user.email.toLowerCase() === email.toLowerCase(),
-    );
+  private assertEmailAvailable(email: string): void {
+    const taken = this.users.some((user) => user.email.toLowerCase() === email.toLowerCase());
     if (taken) throw new AppError(DUPLICATE_EMAIL_MESSAGE);
   }
 }
@@ -84,6 +96,7 @@ export class LocalUsersRepository extends UsersRepository {
 function filterUsers(items: readonly ManagedUser[], query: UserQuery): ManagedUser[] {
   const search = normalizeText(query.search ?? '');
   return items.filter((user) => {
+    if (query.role && user.role !== query.role) return false;
     if (query.status && user.status !== query.status) return false;
     if (!search) return true;
     return [user.name, user.email].some((field) => normalizeText(field).includes(search));

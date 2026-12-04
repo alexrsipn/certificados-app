@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, defer, of } from 'rxjs';
-import { Page, PageQuery } from '../../../../core/pagination/page.model';
+import { Page } from '../../../../core/pagination/page.model';
 import { paginate } from '../../../../core/pagination/paginate';
 import { AppError } from '../../../../shared/models/app-error';
 import { normalizeText } from '../../../../shared/util/text';
@@ -9,8 +9,14 @@ import { Certificate, CertificateDraft, CertificateQuery } from '../certificate.
 import { resolveInitialStatus, validateCertificateDraft } from '../certificate.rules';
 import { CertificatesRepository } from '../certificates.repository';
 import { validateFolioBatch, batchTotal } from '../folio-batch.rules';
-import { Folio, FolioBatchRequest, FolioStatusChange } from '../folio.model';
-import { CERTIFICATES_SEED } from './certificates.seed';
+import {
+  Folio,
+  FolioBatchRequest,
+  FolioQuery,
+  FolioStatusChange,
+  countFolios,
+} from '../folio.model';
+import { CERTIFICATES_SEED, FOLIOS_SEED } from './certificates.seed';
 import {
   CERTIFICATE_SEQUENCE_START,
   certificateNumber,
@@ -22,20 +28,29 @@ import {
 const NOT_FOUND_MESSAGE = 'No se encontró el certificado seleccionado.';
 
 /**
+ * Autor de los certificados creados con el repositorio `local`.
+ * TODO(FE-1): con la sesión real (Fase 1) el servidor toma el usuario autenticado.
+ */
+export const LOCAL_ACTOR = 'Usuario local';
+
+/**
  * Repositorio en memoria para desarrollar sin backend. El estado se reinicia al recargar y
  * nunca es fuente de verdad. Se retira al conectar la API (ver `app.config.ts`).
  */
 @Injectable()
 export class LocalCertificatesRepository extends CertificatesRepository {
   private certificates: Certificate[] = CERTIFICATES_SEED.map(copyCertificate);
-  private folios: Folio[] = [];
-  private folioSequence = 0;
+  private folios: Folio[] = FOLIOS_SEED.map((folio) => ({ ...folio }));
+  private folioSequence = FOLIOS_SEED.reduce(
+    (max, folio) => Math.max(max, trailingNumber(folio.code)),
+    0,
+  );
 
   list(query: CertificateQuery): Observable<Page<Certificate>> {
     return defer(() => {
       const matches = filterCertificates(this.certificates, query);
       const page = paginate(matches, query);
-      return of({ ...page, items: page.items.map(copyCertificate) });
+      return of({ ...page, items: page.items.map((item) => this.toResult(item)) });
     });
   }
 
@@ -52,7 +67,7 @@ export class LocalCertificatesRepository extends CertificatesRepository {
   getById(id: string): Observable<Certificate | null> {
     return defer(() => {
       const found = this.certificates.find((item) => item.id === id);
-      return of(found ? copyCertificate(found) : null);
+      return of(found ? this.toResult(found) : null);
     });
   }
 
@@ -77,17 +92,19 @@ export class LocalCertificatesRepository extends CertificatesRepository {
         authorizedRpts: [...draft.authorizedRpts],
         totalFolios: draft.totalFolios,
         availableFolios: draft.totalFolios,
-        reservedFolios: 0,
         usedAmount: 0,
+        folioCounts: countFolios([]),
+        createdAt: new Date().toISOString(),
+        createdBy: LOCAL_ACTOR,
         status: resolveInitialStatus(draft.expiresAt),
       };
       this.certificates = [...this.certificates, created];
-      return of(copyCertificate(created));
+      return of(this.toResult(created));
     });
   }
 
-  listFolios(certificateId: string, query: PageQuery): Observable<Page<Folio>> {
-    return defer(() => of(paginate(this.foliosOf(certificateId), query)));
+  listFolios(certificateId: string, query: FolioQuery): Observable<Page<Folio>> {
+    return defer(() => of(paginate(filterFolios(this.foliosOf(certificateId), query), query)));
   }
 
   listAllFolios(certificateId: string): Observable<Folio[]> {
@@ -121,6 +138,7 @@ export class LocalCertificatesRepository extends CertificatesRepository {
     });
   }
 
+  // La regla de transición (solo Vigente → Robo/Caducado, documento base 7.2) llega en la Fase 3.
   updateFolioStatus(codes: string[], status: FolioStatusChange): Observable<void> {
     return defer(() => {
       const selected = new Set(codes);
@@ -136,20 +154,54 @@ export class LocalCertificatesRepository extends CertificatesRepository {
       .filter((folio) => folio.certificateId === certificateId)
       .map((folio) => ({ ...folio }));
   }
+
+  /** Copia para el llamador con `folioCounts` derivado de los folios en memoria. */
+  private toResult(certificate: Certificate): Certificate {
+    return {
+      ...copyCertificate(certificate),
+      folioCounts: countFolios(this.folios.filter((f) => f.certificateId === certificate.id)),
+    };
+  }
 }
 
 function copyCertificate(certificate: Certificate): Certificate {
-  return { ...certificate, authorizedRpts: [...certificate.authorizedRpts] };
+  return {
+    ...certificate,
+    authorizedRpts: [...certificate.authorizedRpts],
+    folioCounts: { ...certificate.folioCounts },
+  };
+}
+
+function includesText(value: string, search: string): boolean {
+  return normalizeText(value).includes(search);
 }
 
 function filterCertificates(items: readonly Certificate[], query: CertificateQuery): Certificate[] {
-  const search = normalizeText(query.search ?? '');
+  const id = normalizeText(query.id ?? '');
+  const promotion = normalizeText(query.promotion ?? '');
   return items.filter((item) => {
+    if (id && !includesText(item.id, id)) return false;
+    if (
+      promotion &&
+      !includesText(item.promotion, promotion) &&
+      !includesText(item.subpromotion, promotion)
+    ) {
+      return false;
+    }
     if (query.type && item.type !== query.type) return false;
     if (query.status && item.status !== query.status) return false;
-    if (!search) return true;
-    return [item.id, item.promotion, item.subpromotion].some((field) =>
-      normalizeText(field).includes(search),
-    );
+    if (query.expiresBefore && item.expiresAt > query.expiresBefore) return false;
+    return true;
+  });
+}
+
+function filterFolios(items: readonly Folio[], query: FolioQuery): Folio[] {
+  const code = normalizeText(query.code ?? '');
+  const billingAccount = normalizeText(query.billingAccount ?? '');
+  return items.filter((folio) => {
+    if (code && !includesText(folio.code, code)) return false;
+    if (query.status && folio.status !== query.status) return false;
+    if (billingAccount && !includesText(folio.billingAccount ?? '', billingAccount)) return false;
+    return true;
   });
 }

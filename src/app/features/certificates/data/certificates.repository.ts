@@ -1,7 +1,7 @@
 import { Observable } from 'rxjs';
-import { Page, PageQuery } from '../../../core/pagination/page.model';
+import { Page } from '../../../core/pagination/page.model';
 import { Certificate, CertificateDraft, CertificateQuery } from './certificate.model';
-import { Folio, FolioBatchRequest, FolioStatusChange } from './folio.model';
+import { Folio, FolioBatchRequest, FolioQuery, FolioStatusChange } from './folio.model';
 
 /**
  * Acceso a datos de certificados y sus folios. Es el único punto que cambia al conectar el backend:
@@ -15,12 +15,13 @@ export abstract class CertificatesRepository {
   /** Tipos presentes en los datos, para poblar el filtro del listado. */
   abstract types(): Observable<string[]>;
 
-  /** `null` si el certificado no existe. */
+  /** `null` si el certificado no existe. Incluye `folioCounts` para P03. */
   abstract getById(id: string): Observable<Certificate | null>;
 
   abstract create(draft: CertificateDraft): Observable<Certificate>;
 
-  abstract listFolios(certificateId: string, query: PageQuery): Observable<Page<Folio>>;
+  /** Folios del certificado, filtrados y paginados en el servidor (P04). */
+  abstract listFolios(certificateId: string, query: FolioQuery): Observable<Page<Folio>>;
 
   /** Todos los folios del certificado, para exportar a Excel (o un endpoint de exportación). */
   abstract listAllFolios(certificateId: string): Observable<Folio[]>;
