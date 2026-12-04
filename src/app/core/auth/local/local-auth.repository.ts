@@ -18,9 +18,9 @@ export interface LocalAuthAccount {
 
 /**
  * Cuentas del login local. Se proveen en `app.config.ts` (seed de usuarios) para que `core`
- * no dependa de `features`.
+ * no dependa de `features`. Es una función para leer el estado actual (altas e inactivaciones).
  */
-export const LOCAL_AUTH_ACCOUNTS = new InjectionToken<readonly LocalAuthAccount[]>(
+export const LOCAL_AUTH_ACCOUNTS = new InjectionToken<() => readonly LocalAuthAccount[]>(
   'LOCAL_AUTH_ACCOUNTS',
 );
 
@@ -42,7 +42,7 @@ export class LocalAuthRepository extends AuthRepository {
   login(credentials: LoginCredentials): Observable<SessionUser> {
     return defer(() => {
       const email = credentials.email.trim().toLowerCase();
-      const account = this.accounts.find((candidate) => candidate.email.toLowerCase() === email);
+      const account = this.accounts().find((candidate) => candidate.email.toLowerCase() === email);
       if (!account || !this.password || credentials.password !== this.password) {
         throw new AppError(INVALID_CREDENTIALS_MESSAGE);
       }
@@ -62,7 +62,7 @@ export class LocalAuthRepository extends AuthRepository {
   currentUser(): Observable<SessionUser | null> {
     return defer(() => {
       const id = sessionStorage.getItem(LOCAL_SESSION_KEY);
-      const account = this.accounts.find((candidate) => candidate.id === id);
+      const account = this.accounts().find((candidate) => candidate.id === id);
       if (!account || account.status !== 'Activo') {
         sessionStorage.removeItem(LOCAL_SESSION_KEY);
         return of(null);

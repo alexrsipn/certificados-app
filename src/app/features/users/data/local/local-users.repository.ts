@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Observable, defer, of } from 'rxjs';
+import { SessionStore } from '../../../../core/auth/session.store';
 import { Page } from '../../../../core/pagination/page.model';
 import { paginate } from '../../../../core/pagination/paginate';
 import { AppError } from '../../../../shared/models/app-error';
@@ -9,16 +10,14 @@ import {
   DUPLICATE_EMAIL_MESSAGE,
   USER_NOT_FOUND_MESSAGE,
   normalizeUserDraft,
+  validateLastAdmin,
   validateUserDraft,
   validateUserUpdate,
 } from '../user.rules';
 import { UsersRepository } from '../users.repository';
 import { USERS_SEED } from './users.seed';
 
-/**
- * Autor de los cambios hechos con el repositorio `local`.
- * TODO(FE-1): con la sesión real (Fase 1) el servidor toma el usuario autenticado.
- */
+/** Autor de los cambios cuando no hay sesión. Con la API, el autor lo pone el servidor. */
 export const LOCAL_ACTOR = 'Usuario local';
 
 /**
@@ -27,7 +26,13 @@ export const LOCAL_ACTOR = 'Usuario local';
  */
 @Injectable()
 export class LocalUsersRepository extends UsersRepository {
+  private readonly session = inject(SessionStore);
   private users: ManagedUser[] = USERS_SEED.map((user) => ({ ...user }));
+
+  /** Usuarios actuales, para que el login local vea las altas y los cambios de estatus. */
+  snapshot(): readonly ManagedUser[] {
+    return this.users;
+  }
 
   list(query: UserQuery): Observable<Page<ManagedUser>> {
     return defer(() => {
@@ -60,7 +65,7 @@ export class LocalUsersRepository extends UsersRepository {
         id: `USR-${String(highest + 1).padStart(3, '0')}`,
         createdAt: now,
         updatedAt: now,
-        updatedBy: LOCAL_ACTOR,
+        updatedBy: this.actor(),
       };
       this.users = [...this.users, created];
       return of({ ...created });
@@ -71,7 +76,7 @@ export class LocalUsersRepository extends UsersRepository {
     return defer(() => {
       const current = this.users.find((user) => user.id === id);
       if (!current) throw new AppError(USER_NOT_FOUND_MESSAGE);
-      const error = validateUserUpdate(changes);
+      const error = validateUserUpdate(changes) ?? validateLastAdmin(this.users, id, changes);
       if (error) throw new AppError(error);
 
       const updated: ManagedUser = {
@@ -80,11 +85,15 @@ export class LocalUsersRepository extends UsersRepository {
         role: changes.role,
         status: changes.status,
         updatedAt: new Date().toISOString(),
-        updatedBy: LOCAL_ACTOR,
+        updatedBy: this.actor(),
       };
       this.users = this.users.map((user) => (user.id === id ? updated : user));
       return of({ ...updated });
     });
+  }
+
+  private actor(): string {
+    return this.session.user()?.name ?? LOCAL_ACTOR;
   }
 
   private assertEmailAvailable(email: string): void {

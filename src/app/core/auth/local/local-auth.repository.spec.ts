@@ -47,7 +47,7 @@ function setup(config: Partial<AppConfig> = {}): LocalAuthRepository {
   TestBed.configureTestingModule({
     providers: [
       LocalAuthRepository,
-      { provide: LOCAL_AUTH_ACCOUNTS, useValue: ACCOUNTS },
+      { provide: LOCAL_AUTH_ACCOUNTS, useValue: () => ACCOUNTS },
       {
         provide: APP_CONFIG,
         useValue: {
