@@ -6,14 +6,18 @@ import { finalize } from 'rxjs';
 import { AuthService, HOME_PATH } from '../../../core/auth/auth.service';
 import { safeReturnUrl } from '../../../core/auth/return-url';
 import { AppError } from '../../../shared/models/app-error';
+import { Button } from '../../../shared/ui/button/button';
+import { SignatureStripe } from '../../../shared/ui/signature-stripe/signature-stripe';
 
-/**
- * Marcador de P00: solo lo necesario para probar sesión y guards con datos locales.
- * El diseño de dos paneles, mostrar/ocultar contraseña y los enlaces de ayuda llegan en la Fase 2.
- */
+/** TODO(FE-2): recuperación de contraseña y contacto sin definir; solo se informa. */
+export const FORGOT_PASSWORD_MESSAGE = 'Para restablecer tu contraseña, contacta al administrador.';
+export const CONTACT_ADMIN_MESSAGE =
+  'Solicita ayuda al administrador del portal para recuperar tu acceso.';
+
+/** P00 · Inicio de sesión. */
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Button, SignatureStripe],
   templateUrl: './login.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -29,20 +33,30 @@ export class Login {
       validators: [Validators.required, Validators.email],
     }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    // TODO(FE-1): qué hace "Recordar sesión" depende del mecanismo de sesión.
     rememberSession: new FormControl(false, { nonNullable: true }),
   });
   protected readonly loading = signal(false);
+  protected readonly submitted = signal(false);
+  protected readonly showPassword = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly help = signal<string | null>(null);
+
+  protected readonly forgotPasswordMessage = FORGOT_PASSWORD_MESSAGE;
+  protected readonly contactAdminMessage = CONTACT_ADMIN_MESSAGE;
+
+  protected invalid(name: 'email' | 'password'): boolean {
+    return this.submitted() && this.form.controls[name].invalid;
+  }
 
   protected submit(): void {
     if (this.loading()) return;
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.error.set('Ingresa un correo válido y tu contraseña.');
-      return;
-    }
-    this.loading.set(true);
+    this.submitted.set(true);
+    this.help.set(null);
     this.error.set(null);
+    if (this.form.invalid) return;
+
+    this.loading.set(true);
     this.auth
       .login(this.form.getRawValue())
       .pipe(
