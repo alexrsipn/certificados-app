@@ -31,7 +31,8 @@ let nextId = 0;
 /**
  * Modal accesible. El consumidor lo monta con `@if` y lo quita al recibir `closed`.
  * - Enfoca `[data-autofocus]` o el primer campo; Tab y Shift+Tab no salen del diálogo.
- * - Esc, la X y un clic en el fondo emiten `closed` (salvo con `dismissible = false`).
+ * - Solo se cierra con sus botones: la X (oculta con `dismissible = false`) y los del pie.
+ *   Esc y el clic en el fondo no cierran, para no perder lo capturado (FE-14).
  * - Al destruirse devuelve el foco a quien lo abrió.
  * El pie se proyecta con el atributo `modalFooter`.
  */
@@ -44,7 +45,6 @@ export class Modal {
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
   private readonly opener = this.document.activeElement as HTMLElement | null;
-  private pressStartedOnBackdrop = false;
 
   readonly title = input.required<string>();
   readonly eyebrow = input<string>();
@@ -72,23 +72,7 @@ export class Modal {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      // Solo el modal de arriba (el que tiene el foco) atiende Esc.
-      event.stopPropagation();
-      this.requestClose();
-    } else if (event.key === 'Tab') {
-      this.trapTab(event);
-    }
-  }
-
-  protected onBackdropMousedown(event: MouseEvent): void {
-    this.pressStartedOnBackdrop = event.target === event.currentTarget;
-  }
-
-  protected onBackdropClick(event: MouseEvent): void {
-    // Arrastrar desde un campo hasta el fondo no debe cerrar el modal.
-    if (this.pressStartedOnBackdrop && event.target === event.currentTarget) this.requestClose();
-    this.pressStartedOnBackdrop = false;
+    if (event.key === 'Tab') this.trapTab(event);
   }
 
   private focusInitial(): void {

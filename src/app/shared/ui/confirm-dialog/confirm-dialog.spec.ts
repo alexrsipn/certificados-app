@@ -56,14 +56,14 @@ describe('ConfirmDialog', () => {
     expect(fixture.componentInstance.cancelled).toBe(1);
   });
 
-  it('cancels with Escape', async () => {
+  it('does not cancel with Escape (FE-14)', async () => {
     const { fixture } = await render();
 
     document.activeElement!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
     );
 
-    expect(fixture.componentInstance.cancelled).toBe(1);
+    expect(fixture.componentInstance.cancelled).toBe(0);
   });
 
   it('blocks every action while busy', async () => {
