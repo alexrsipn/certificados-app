@@ -2,27 +2,86 @@
   size="lg"
   eyebrow="Registro"
   title="Generar certificado"
-  subtitle="Completa los datos para habilitar una nueva emisión."
+  [subtitle]="
+    review()
+      ? 'Revisa los datos antes de guardar.'
+      : 'Completa los datos para habilitar una nueva emisión.'
+  "
   [dismissible]="!saving()"
   (closed)="close()"
 >
-  <form id="certificate-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    @if (serverError(); as error) {
-      <div
-        class="mb-4 rounded-md border border-danger px-3 py-2 text-data text-danger"
-        role="alert"
-      >
-        <p>{{ error.message }}</p>
-        @if (error.info.details?.length) {
-          <ul class="mt-1 list-disc pl-5">
-            @for (detail of error.info.details; track $index) {
-              <li>{{ detail }}</li>
-            }
-          </ul>
-        }
-      </div>
-    }
+  @if (serverError(); as error) {
+    <div
+      #alert
+      tabindex="-1"
+      class="mb-4 rounded-md border border-danger px-3 py-2 text-data text-danger"
+      role="alert"
+    >
+      <p>{{ error.message }}</p>
+      @if (error.info.details?.length) {
+        <ul class="mt-1 list-disc pl-5">
+          @for (detail of error.info.details; track $index) {
+            <li>{{ detail }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
 
+  @if (review(); as draft) {
+    <dl
+      #summary
+      data-review
+      tabindex="-1"
+      aria-label="Resumen del certificado"
+      class="grid gap-x-6 gap-y-4 text-data sm:grid-cols-2 [&_dd]:mt-1 [&_dd]:font-semibold [&_dd]:break-words [&_dt]:text-meta [&_dt]:text-muted"
+    >
+      <div>
+        <dt>Promoción</dt>
+        <dd>{{ draft.promotion }}</dd>
+      </div>
+      <div>
+        <dt>Subpromoción</dt>
+        <dd>{{ draft.subpromotion }}</dd>
+      </div>
+      <div>
+        <dt>Tipo</dt>
+        <dd>{{ draft.type }}</dd>
+      </div>
+      <div>
+        <dt>Fecha de caducidad</dt>
+        <dd>{{ draft.expiresAt | date: 'dd/MM/yyyy' }}</dd>
+      </div>
+      <div>
+        <dt>Monto total autorizado</dt>
+        <dd>{{ draft.totalAmount | mxn }}</dd>
+      </div>
+      <div>
+        <dt>Cantidad de folios</dt>
+        <dd>{{ draft.totalFolios | number }}</dd>
+      </div>
+      <div class="sm:col-span-2">
+        <dt>Descripción</dt>
+        <dd class="whitespace-pre-line">{{ draft.description }}</dd>
+      </div>
+      <div>
+        <dt>RPT autorizados</dt>
+        <dd>{{ draft.authorizedRpts.join(', ') }}</dd>
+      </div>
+      <div>
+        <dt>Validar dirección</dt>
+        <dd>{{ draft.validateAddress ? 'Sí' : 'No' }}</dd>
+      </div>
+    </dl>
+  }
+
+  <form
+    id="certificate-form"
+    [class.hidden]="review()"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    novalidate
+  >
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="grid gap-1.5 sm:col-span-2">
         <label class="text-meta font-medium" for="certificate-id">ID certificado</label>
@@ -132,6 +191,9 @@
           [attr.aria-invalid]="invalid('totalAmount')"
           [attr.aria-describedby]="invalid('totalAmount') ? 'certificate-totalAmount-error' : null"
         />
+        @if (form.controls.totalAmount.value; as amount) {
+          <p class="text-meta text-muted tabular-nums" data-amount-preview>{{ amount | mxn }}</p>
+        }
         @if (invalid('totalAmount')) {
           <p class="text-meta text-danger" id="certificate-totalAmount-error">
             {{ errors.totalAmount }}
@@ -215,14 +277,31 @@
   >
     Cancelar
   </button>
-  <button
-    modalFooter
-    appButton
-    type="submit"
-    form="certificate-form"
-    [loading]="saving()"
-    [disabled]="saving()"
-  >
-    Guardar certificado
-  </button>
+  @if (review()) {
+    <button
+      modalFooter
+      appButton
+      type="button"
+      variant="secondary"
+      [disabled]="saving()"
+      (click)="back()"
+    >
+      Regresar
+    </button>
+  }
+  @if (review()) {
+    <button
+      modalFooter
+      appButton
+      type="button"
+      data-confirm
+      [loading]="saving()"
+      [disabled]="saving()"
+      (click)="confirm($event)"
+    >
+      Guardar certificado
+    </button>
+  } @else {
+    <button modalFooter appButton type="submit" form="certificate-form">Revisar</button>
+  }
 </app-modal>

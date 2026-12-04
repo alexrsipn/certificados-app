@@ -37,7 +37,13 @@ async function render(create = vi.fn(() => of({ id: 'CERT-000131' }))) {
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
   };
-  return { element, create, created, fill, submit };
+  const confirm = async (detail = 1) => {
+    element
+      .querySelector('[data-confirm]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+    await fixture.whenStable();
+  };
+  return { fixture, element, create, created, fill, submit, confirm };
 }
 
 describe('CertificateFormModal (P02)', () => {
@@ -66,11 +72,53 @@ describe('CertificateFormModal (P02)', () => {
     expect(element.querySelector(`#certificate-${name}-error`)).not.toBeNull();
   });
 
-  it('sends a normalized draft and reports the new certificate', async () => {
-    const { create, created, fill, submit } = await render();
+  it('shows a summary before saving and ignores a double click', async () => {
+    const { element, create, fill, submit, confirm } = await render();
+
+    fill({ totalAmount: '1500000' });
+    await submit();
+    await confirm(2);
+
+    expect(element.querySelector('[data-review]')?.textContent).toContain('1,500,000.00');
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('keeps the focus inside the modal when changing steps', async () => {
+    const { fixture, element, fill, submit } = await render();
+    document.body.appendChild(element);
 
     fill();
     await submit();
+    expect(document.activeElement).toBe(element.querySelector('[data-review]'));
+
+    Array.from(element.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Regresar')!
+      .click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(element.querySelector('#certificate-promotion'));
+    element.remove();
+  });
+
+  it('keeps the captured data when going back from the summary', async () => {
+    const { fixture, element, fill, submit } = await render();
+
+    fill();
+    await submit();
+    Array.from(element.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Regresar')!
+      .click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-review]')).toBeNull();
+    expect(element.querySelector<HTMLInputElement>('#certificate-promotion')!.value).toBe(' ARA ');
+  });
+
+  it('sends a normalized draft and reports the new certificate', async () => {
+    const { create, created, fill, submit, confirm } = await render();
+
+    fill();
+    await submit();
+    await confirm();
 
     expect(create).toHaveBeenCalledWith({
       promotion: 'ARA',
@@ -90,14 +138,16 @@ describe('CertificateFormModal (P02)', () => {
     const create = vi.fn(() =>
       throwError(() => new AppError('No se pudo guardar.', { details: ['RPT desconocido'] })),
     );
-    const { element, created, fill, submit } = await render(create);
+    const { element, created, fill, submit, confirm } = await render(create);
 
     fill();
     await submit();
+    await confirm();
 
     const alert = element.querySelector('[role="alert"]')!;
     expect(alert.textContent).toContain('No se pudo guardar.');
     expect(alert.textContent).toContain('RPT desconocido');
+    expect(document.activeElement).toBe(alert);
     expect(created).not.toHaveBeenCalled();
   });
 });

@@ -1,10 +1,16 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  effect,
   inject,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -16,6 +22,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { MxnPipe } from '../../../../shared/pipes/mxn.pipe';
 import { AppError } from '../../../../shared/models/app-error';
 import { Button } from '../../../../shared/ui/button/button';
 import { Modal } from '../../../../shared/ui/modal/modal';
@@ -67,16 +74,20 @@ const folios = ({ value }: AbstractControl<number | null>): ValidationErrors | n
 const rpts = ({ value }: AbstractControl<string>): ValidationErrors | null =>
   parseRpts(value).length ? null : { rpts: true };
 
-/** P02 · Generar certificado (modal sobre P01). El ID lo asigna el servidor. */
+/**
+ * P02 · Generar certificado (modal sobre P01). El ID lo asigna el servidor. Como el alta no se
+ * puede editar, antes de guardar se muestra un resumen para revisarlo.
+ */
 @Component({
   selector: 'app-certificate-form-modal',
-  imports: [ReactiveFormsModule, Button, Modal],
+  imports: [ReactiveFormsModule, Button, DatePipe, DecimalPipe, Modal, MxnPipe],
   templateUrl: './certificate-form-modal.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CertificateFormModal {
   private readonly repository = inject(CertificatesRepository);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   readonly closed = output<void>();
   readonly created = output<Certificate>();
@@ -88,6 +99,10 @@ export class CertificateFormModal {
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
   protected readonly serverError = signal<AppError | null>(null);
+  /** Datos en revisión; `null` mientras se capturan. */
+  protected readonly review = signal<CertificateDraft | null>(null);
+  private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');
+  private readonly summary = viewChild<ElementRef<HTMLElement>>('summary');
 
   // TODO(BASE): campos obligatorios y catálogo de tipos por validar con producto.
   protected readonly form = new FormGroup({
@@ -102,6 +117,15 @@ export class CertificateFormModal {
     validateAddress: new FormControl(true, { nonNullable: true }),
   });
 
+  constructor() {
+    // El aviso de error recibe el foco para que quede a la vista.
+    effect(() => {
+      if (this.serverError()) this.alert()?.nativeElement.focus();
+    });
+    // El botón que cambia de paso desaparece: sin esto el foco saldría del modal.
+    effect(() => this.summary()?.nativeElement.focus());
+  }
+
   protected invalid(name: FieldName): boolean {
     const control = this.form.controls[name];
     return (this.submitted() || control.touched) && control.invalid;
@@ -111,6 +135,7 @@ export class CertificateFormModal {
     if (!this.saving()) this.closed.emit();
   }
 
+  /** Primer paso: valida y muestra el resumen. */
   protected submit(): void {
     if (this.saving()) return;
     this.submitted.set(true);
@@ -126,7 +151,23 @@ export class CertificateFormModal {
       this.serverError.set(new AppError(error));
       return;
     }
+    this.review.set(draft);
+  }
 
+  protected back(): void {
+    this.serverError.set(null);
+    this.review.set(null);
+    afterNextRender(() => document.getElementById('certificate-promotion')?.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  /** Segundo paso. Un doble clic en "Revisar" cae sobre este botón y no debe confirmar. */
+  protected confirm(event: MouseEvent): void {
+    const draft = this.review();
+    if (!draft || this.saving() || event.detail > 1) return;
+
+    this.serverError.set(null);
     this.saving.set(true);
     this.repository
       .create(draft)
