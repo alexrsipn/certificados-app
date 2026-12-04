@@ -102,11 +102,6 @@
 }
 
 @layer base {
-  /* El modal bloquea el scroll; reservar el canal evita que la página se desplace. */
-  html {
-    scrollbar-gutter: stable;
-  }
-
   body {
     @apply bg-white text-ink antialiased;
   }

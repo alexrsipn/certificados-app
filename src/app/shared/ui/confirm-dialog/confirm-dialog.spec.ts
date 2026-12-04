@@ -33,7 +33,7 @@ async function render() {
 
 describe('ConfirmDialog', () => {
   afterEach(() => {
-    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
   });
 
   it('shows the message as an alert dialog and focuses Cancelar', async () => {

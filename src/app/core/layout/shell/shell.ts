@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   ElementRef,
   Injector,
   afterNextRender,
@@ -12,6 +13,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { lockPageScroll } from '../../../shared/util/scroll-lock';
 import { Sidebar } from '../sidebar/sidebar';
 import { Topbar } from '../topbar/topbar';
 
@@ -56,12 +58,9 @@ export class Shell {
         path = next;
       });
 
+    const document = inject(DOCUMENT);
     effect((onCleanup) => {
-      if (!this.navOpen()) return;
-      const root = document.documentElement;
-      const previous = root.style.overflow;
-      root.style.overflow = 'hidden';
-      onCleanup(() => (root.style.overflow = previous));
+      if (this.navOpen()) onCleanup(lockPageScroll(document));
     });
   }
 

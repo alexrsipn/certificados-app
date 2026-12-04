@@ -52,7 +52,7 @@ async function render(setup: (host: Host) => void = () => undefined) {
 
 describe('Modal', () => {
   afterEach(() => {
-    document.body.style.overflow = '';
+    document.documentElement.style.overflow = '';
   });
 
   it('is an accessible dialog labelled by its title', async () => {
@@ -130,12 +130,12 @@ describe('Modal', () => {
   });
 
   it('locks the page scroll while open', async () => {
-    document.body.style.overflow = 'auto';
+    document.documentElement.style.overflow = 'auto';
     const { key } = await render();
-    expect(document.body.style.overflow).toBe('hidden');
+    expect(document.documentElement.style.overflow).toBe('hidden');
 
     await key('Escape');
 
-    expect(document.body.style.overflow).toBe('auto');
+    expect(document.documentElement.style.overflow).toBe('auto');
   });
 });
