@@ -2,7 +2,7 @@
 
 <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
   <app-metric-card label="Monto total" [value]="totalText()" note="Monto autorizado" />
-  <app-metric-card label="Disponible" [value]="availableText()" note="Saldo por emitir" />
+  <app-metric-card label="Monto disponible" [value]="availableText()" note="Saldo por emitir" />
   <app-metric-card
     label="Total folios"
     [value]="(item.totalFolios | number) ?? ''"
