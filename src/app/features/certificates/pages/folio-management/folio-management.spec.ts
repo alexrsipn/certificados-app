@@ -101,6 +101,9 @@ describe('FolioManagement (P04)', () => {
     await stable();
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
     await stable();
+    expect(query('[data-mode="generate"] [data-review]')).not.toBeNull();
+    query('[data-process]')!.click();
+    await stable();
 
     expect(query('[data-mode="manage"]')).not.toBeNull();
     expect(rows()).toHaveLength(3);
@@ -175,10 +178,29 @@ describe('FolioManagement (P04)', () => {
   });
 
   it('offers "Emitir folios adicionales" in a modal while there are folios and balance (T-FOL-08)', async () => {
-    const { query, click } = await render('/certificados/CERT-000125/folios');
+    const { query, click, stable, text } = await render('/certificados/CERT-000125/folios');
     await click(query('[data-issue-more]'));
 
-    expect(query('app-modal')?.textContent).toContain('Emitir folios adicionales');
+    const modal = query('app-modal')!;
+    expect(modal.textContent).toContain('Emitir folios adicionales');
+    expect(modal.textContent).not.toContain('Emisión por lote');
+
+    const [quantity, amount] = Array.from(modal.querySelectorAll<HTMLInputElement>('input'));
+    quantity.value = '2';
+    quantity.dispatchEvent(new Event('input'));
+    amount.value = '100';
+    amount.dispatchEvent(new Event('input'));
+    await stable();
+    const footerButton = (label: string) =>
+      Array.from(modal.querySelectorAll<HTMLButtonElement>('button')).find(
+        (button) => button.textContent?.trim() === label,
+      );
+    await click(footerButton('Revisar'));
+    expect(modal.querySelector('[data-review]')).not.toBeNull();
+    await click(footerButton('Procesar'));
+
+    expect(query('app-modal')).toBeNull();
+    expect(text()).toContain('Folios emitidos 26');
   });
 
   it('hides "Emitir folios adicionales" once the folios run out (T-FOL-08)', async () => {

@@ -1,86 +1,152 @@
-@if (error()?.field === 'certificate') {
+@if (error()?.field === 'certificate' && !review()) {
   <p class="rounded-md border border-line bg-accent-soft/40 px-3 py-2 text-data" role="status">
     {{ error()?.message }}
   </p>
 } @else {
-  <form class="grid gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    @if (serverError(); as message) {
-      <p class="rounded-md border border-danger px-3 py-2 text-data text-danger" role="alert">
-        {{ message }}
-      </p>
-    }
+  @if (serverError(); as message) {
+    <p class="mb-4 rounded-md border border-danger px-3 py-2 text-data text-danger" role="alert">
+      {{ message }}
+    </p>
+  }
 
-    <div class="grid items-start gap-4 sm:grid-cols-2">
-      <div class="grid grid-cols-1 content-start gap-1.5">
-        <label class="text-meta font-medium" [for]="id + '-quantity'">Volumen de folios *</label>
-        <input
-          class="field-control"
-          type="number"
-          inputmode="numeric"
-          min="1"
-          step="1"
-          placeholder="Ej. 100"
-          formControlName="quantity"
-          aria-required="true"
-          [id]="id + '-quantity'"
-          [max]="certificate().availableFolios"
-          [attr.aria-invalid]="!!fieldError('quantity')"
-          [attr.aria-describedby]="id + '-quantity-hint ' + id + '-quantity-error'"
-        />
-        <p class="text-meta text-muted" [id]="id + '-quantity-hint'">
-          {{ certificate().availableFolios | number }}
-          {{ certificate().availableFolios === 1 ? 'folio disponible' : 'folios disponibles' }}
-        </p>
-        <p class="text-meta text-danger empty:hidden" [id]="id + '-quantity-error'">
-          {{ fieldError('quantity') }}
-        </p>
-      </div>
-
-      <div class="grid grid-cols-1 content-start gap-1.5">
-        <label class="text-meta font-medium" [for]="id + '-amount'">Monto por folio (MXN) *</label>
-        <input
-          class="field-control"
-          type="number"
-          inputmode="decimal"
-          min="0.01"
-          step="0.01"
-          placeholder="0.00"
-          formControlName="amountPerFolio"
-          aria-required="true"
-          [id]="id + '-amount'"
-          [attr.aria-invalid]="!!fieldError('amountPerFolio')"
-          [attr.aria-describedby]="id + '-amount-hint ' + id + '-amount-error'"
-        />
-        <p class="text-meta text-muted" [id]="id + '-amount-hint'" data-amount-hint>
-          @if (maxAmount(); as max) {
-            Máximo por folio con este volumen: {{ max | mxn }}
-          } @else {
-            Saldo del certificado: {{ balance() | mxn }}
-          }
-        </p>
-        <p class="text-meta text-danger empty:hidden" [id]="id + '-amount-error'">
-          {{ fieldError('amountPerFolio') }}
-        </p>
-      </div>
-    </div>
-
+  @if (review(); as batch) {
+    <!-- El foco llega aquí para leer primero el aviso; no es un control. -->
     <div
-      class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-accent-soft/50 px-4 py-3"
+      #summary
+      data-review
+      tabindex="-1"
+      role="group"
+      aria-label="Resumen del lote"
+      class="outline-none"
     >
-      <p class="text-data" aria-live="polite">
-        Monto total del lote
-        <strong class="ml-1 text-base tabular-nums" data-batch-total>{{ total() | mxn }}</strong>
-        <span class="block text-meta text-muted">de {{ balance() | mxn }} disponibles</span>
+      <p class="mb-4 text-data text-ink" data-no-undo>
+        Los folios se generan en estado Vigente y no se pueden eliminar; después solo se pueden
+        marcar como Robo / Extravío o Caducado.
       </p>
-      <button
-        appButton
-        type="submit"
-        class="max-sm:w-full"
-        [loading]="busy()"
-        [disabled]="busy() || !!error()"
+      <dl
+        class="grid max-w-3xl grid-cols-2 gap-x-6 gap-y-4 text-data sm:grid-cols-3 [&_dd]:mt-1 [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:text-meta [&_dt]:text-muted"
       >
-        Procesar
-      </button>
+        <div>
+          <dt>Volumen de folios</dt>
+          <dd>{{ batch.quantity | number }}</dd>
+        </div>
+        <div>
+          <dt>Monto por folio</dt>
+          <dd>{{ batch.amountPerFolio | mxn }}</dd>
+        </div>
+        <div>
+          <dt>Monto total del lote</dt>
+          <dd data-review-total>{{ totalOf(batch) | mxn }}</dd>
+        </div>
+        @let after = remaining(batch);
+        <div>
+          <dt>Folios por emitir después</dt>
+          <dd>{{ after.folios | number }}</dd>
+        </div>
+        <div>
+          <dt>Saldo después del lote</dt>
+          <dd>{{ after.amount | mxn }}</dd>
+        </div>
+      </dl>
     </div>
-  </form>
+
+    @if (actions() === 'inline') {
+      <div class="mt-5 flex flex-wrap justify-end gap-2 max-sm:flex-col-reverse">
+        <button
+          appButton
+          type="button"
+          variant="secondary"
+          class="max-sm:w-full"
+          [disabled]="busy()"
+          (click)="back()"
+        >
+          Volver
+        </button>
+        <button
+          appButton
+          type="button"
+          class="max-sm:w-full"
+          data-process
+          [loading]="busy()"
+          [disabled]="busy()"
+          (click)="continue($event)"
+        >
+          Procesar
+        </button>
+      </div>
+    }
+  } @else {
+    <form class="grid gap-4" [formGroup]="form" (ngSubmit)="continue()" novalidate>
+      <div class="grid items-start gap-4 sm:grid-cols-2">
+        <div class="grid grid-cols-1 content-start gap-1.5">
+          <label class="text-meta font-medium" [for]="id + '-quantity'">Volumen de folios *</label>
+          <input
+            class="field-control"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            step="1"
+            placeholder="Ej. 100"
+            formControlName="quantity"
+            aria-required="true"
+            [id]="id + '-quantity'"
+            [max]="certificate().availableFolios"
+            [attr.aria-invalid]="!!fieldError('quantity')"
+            [attr.aria-describedby]="id + '-quantity-hint ' + id + '-quantity-error'"
+          />
+          <p class="text-meta text-muted" [id]="id + '-quantity-hint'">
+            {{ certificate().availableFolios | number }}
+            {{ certificate().availableFolios === 1 ? 'folio disponible' : 'folios disponibles' }}
+          </p>
+          <p class="text-meta text-danger empty:hidden" [id]="id + '-quantity-error'">
+            {{ fieldError('quantity') }}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 content-start gap-1.5">
+          <label class="text-meta font-medium" [for]="id + '-amount'"
+            >Monto por folio (MXN) *</label
+          >
+          <input
+            class="field-control"
+            type="number"
+            inputmode="decimal"
+            min="0.01"
+            step="0.01"
+            placeholder="0.00"
+            formControlName="amountPerFolio"
+            aria-required="true"
+            [id]="id + '-amount'"
+            [attr.aria-invalid]="!!fieldError('amountPerFolio')"
+            [attr.aria-describedby]="id + '-amount-hint ' + id + '-amount-error'"
+          />
+          <p class="text-meta text-muted" [id]="id + '-amount-hint'" data-amount-hint>
+            @if (maxAmount(); as max) {
+              Máximo por folio con este volumen: {{ max | mxn }}
+            } @else {
+              Saldo del certificado: {{ balance() | mxn }}
+            }
+          </p>
+          <p class="text-meta text-danger empty:hidden" [id]="id + '-amount-error'">
+            {{ fieldError('amountPerFolio') }}
+          </p>
+        </div>
+      </div>
+
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-accent-soft/50 px-4 py-3"
+      >
+        <p class="text-data" aria-live="polite">
+          Monto total del lote
+          <strong class="ml-1 text-base tabular-nums" data-batch-total>{{ total() | mxn }}</strong>
+          <span class="block text-meta text-ink/75">de {{ balance() | mxn }} disponibles</span>
+        </p>
+        @if (actions() === 'inline') {
+          <button appButton type="submit" class="max-sm:w-full" [disabled]="!canContinue()">
+            Revisar
+          </button>
+        }
+      </div>
+    </form>
+  }
 }

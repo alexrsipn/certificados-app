@@ -63,13 +63,16 @@
         aria-labelledby="generate-title"
         data-mode="generate"
       >
-        <p class="text-label text-muted uppercase">Emisión por lote</p>
-        <h2 class="mt-1 text-section-title" id="generate-title">Generar folios</h2>
+        <h2 class="text-section-title" id="generate-title">Generar folios</h2>
         <p class="mt-1 mb-5 text-data text-muted">
-          Este certificado aún no tiene folios. Define el volumen y el monto por folio; al procesar,
-          los folios quedan Vigentes.
+          @if (pageBatch.step() === 'review') {
+            Revisa el lote antes de procesarlo.
+          } @else {
+            Este certificado aún no tiene folios. Define el volumen y el monto por folio.
+          }
         </p>
         <app-folio-batch-form
+          #pageBatch
           [certificate]="item"
           [busy]="generating()"
           [serverError]="generateError()"
@@ -110,7 +113,9 @@
                 <p class="text-meta text-muted" aria-live="polite">
                   <strong class="text-ink tabular-nums">{{ selectedCodes().length }}</strong>
                   {{ selectedCodes().length === 1 ? 'seleccionado' : 'seleccionados' }}
-                  <span class="max-sm:hidden"> · Solo se pueden marcar folios vigentes.</span>
+                  <span class="max-sm:hidden">
+                    · Solo se pueden marcar folios vigentes de esta página.</span
+                  >
                 </p>
                 <div class="ml-auto flex gap-2">
                   <button
@@ -190,28 +195,57 @@
   @if (issuing()) {
     <app-modal
       size="md"
-      eyebrow="Emisión por lote"
       title="Emitir folios adicionales"
-      [subtitle]="item.id + ' · ' + item.promotion"
+      [subtitle]="
+        batch.step() === 'review'
+          ? 'Revisa el lote antes de procesarlo.'
+          : item.id + ' · ' + item.promotion
+      "
       [dismissible]="!generating()"
       (closed)="closeIssue()"
     >
       <app-folio-batch-form
+        #batch
+        actions="external"
         [certificate]="item"
         [busy]="generating()"
         [serverError]="generateError()"
         (submitted)="generate($event)"
       />
       <ng-container modalFooter>
-        <button
-          appButton
-          type="button"
-          variant="secondary"
-          [disabled]="generating()"
-          (click)="closeIssue()"
-        >
-          Cancelar
-        </button>
+        @if (batch.step() === 'review') {
+          <button
+            appButton
+            type="button"
+            variant="secondary"
+            [disabled]="generating()"
+            (click)="batch.back()"
+          >
+            Volver
+          </button>
+          <button
+            appButton
+            type="button"
+            data-process
+            [loading]="generating()"
+            [disabled]="generating()"
+            (click)="batch.continue($event)"
+          >
+            Procesar
+          </button>
+        } @else {
+          <button appButton type="button" variant="secondary" (click)="closeIssue()">
+            Cancelar
+          </button>
+          <button
+            appButton
+            type="button"
+            [disabled]="!batch.canContinue()"
+            (click)="batch.continue($event)"
+          >
+            Revisar
+          </button>
+        }
       </ng-container>
     </app-modal>
   }

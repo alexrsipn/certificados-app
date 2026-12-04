@@ -6,16 +6,19 @@
     <tr>
       @if (selectable()) {
         <th scope="col" class="w-12">
-          <input
-            type="checkbox"
-            class="size-4 accent-accent"
-            data-select-all
-            aria-label="Seleccionar los folios vigentes de esta página"
-            [checked]="state() === 'all'"
-            [indeterminate]="state() === 'some'"
-            [disabled]="!anySelectable()"
-            (change)="toggledAll.emit(checked($event))"
-          />
+          <!-- La etiqueta amplía el área táctil a 40 × 40 sin cambiar la altura de la fila. -->
+          <label class="-m-3 inline-grid size-10 cursor-pointer place-items-center">
+            <input
+              type="checkbox"
+              class="size-4 cursor-pointer accent-accent pointer-coarse:size-5"
+              data-select-all
+              aria-label="Seleccionar los folios vigentes de esta página"
+              [checked]="state() === 'all'"
+              [indeterminate]="state() === 'some'"
+              [disabled]="!anySelectable()"
+              (change)="toggledAll.emit(checked($event))"
+            />
+          </label>
         </th>
       }
       <th scope="col">Folio</th>
@@ -32,23 +35,27 @@
         @if (selectable()) {
           <td>
             @if (canSelect(folio)) {
-              <input
-                type="checkbox"
-                class="size-4 accent-accent"
-                [attr.aria-label]="'Seleccionar folio ' + folio.code"
-                [checked]="selection().has(folio.code)"
-                (change)="toggled.emit({ code: folio.code, checked: checked($event) })"
-              />
+              <label class="-m-3 inline-grid size-10 cursor-pointer place-items-center">
+                <input
+                  type="checkbox"
+                  class="size-4 cursor-pointer accent-accent pointer-coarse:size-5"
+                  [attr.aria-label]="'Seleccionar folio ' + folio.code"
+                  [checked]="selection().has(folio.code)"
+                  (change)="toggled.emit({ code: folio.code, checked: checked($event) })"
+                />
+              </label>
             } @else {
-              <input
-                type="checkbox"
-                class="size-4"
-                disabled
-                [attr.aria-label]="
-                  'El folio ' + folio.code + ' está ' + folio.status + ' y no se puede marcar'
-                "
-                [title]="'Solo se pueden marcar folios vigentes'"
-              />
+              <span class="-m-3 inline-grid size-10 place-items-center">
+                <input
+                  type="checkbox"
+                  class="size-4 pointer-coarse:size-5"
+                  disabled
+                  [attr.aria-label]="
+                    'El folio ' + folio.code + ' está ' + folio.status + ' y no se puede marcar'
+                  "
+                  [title]="'Solo se pueden marcar folios vigentes'"
+                />
+              </span>
             }
           </td>
         }

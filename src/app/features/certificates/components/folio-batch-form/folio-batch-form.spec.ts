@@ -50,7 +50,7 @@ async function render(certificate: Certificate = CERTIFICATE) {
 }
 
 describe('FolioBatchForm', () => {
-  it('keeps "Procesar" disabled until the batch is valid', async () => {
+  it('keeps "Revisar" disabled until the batch is valid', async () => {
     const { type, button } = await render();
     expect(button().disabled).toBe(true);
 
@@ -86,13 +86,68 @@ describe('FolioBatchForm', () => {
     expect(button().disabled).toBe(true);
   });
 
-  it('emits the request on submit', async () => {
-    const { element, emitted, type } = await render();
+  it('does not suggest a max amount for a quantity above the available folios', async () => {
+    const { element, type } = await render({ ...CERTIFICATE, availableFolios: 16 });
+    await type('Volumen', '20');
+
+    expect(element.querySelector('[data-amount-hint]')?.textContent).toContain(
+      'Saldo del certificado: $500,000.00',
+    );
+  });
+
+  it('shows a review before processing and emits only on "Procesar" (F1)', async () => {
+    const { fixture, element, emitted, type, text } = await render();
+    await type('Volumen', '800');
+    await type('Monto por folio', '250');
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+
+    expect(emitted).toEqual([]);
+    expect(element.querySelector('[data-review]')).not.toBeNull();
+    expect(document.activeElement).toBe(element.querySelector('[data-review]'));
+    expect(text()).toContain('no se pueden eliminar');
+    expect(element.querySelector('[data-review-total]')?.textContent).toContain('$200,000.00');
+    expect(text()).toContain('Saldo después del lote$300,000.00');
+
+    // Un doble clic que llega desde "Revisar" no procesa.
+    const process = element.querySelector<HTMLButtonElement>('[data-process]')!;
+    process.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
+    expect(emitted).toEqual([]);
+    process.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    expect(emitted).toEqual([{ quantity: 800, amountPerFolio: 250 }]);
+  });
+
+  it('goes back to the captured values', async () => {
+    const { fixture, element, type, text } = await render();
     await type('Volumen', '2');
     await type('Monto por folio', '100');
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    Array.from(element.querySelectorAll('button'))
+      .find((button) => button.textContent?.trim() === 'Volver')!
+      .click();
+    await fixture.whenStable();
 
-    expect(emitted).toEqual([{ quantity: 2, amountPerFolio: 100 }]);
+    const inputs = element.querySelectorAll<HTMLInputElement>('input');
+    expect([inputs[0].value, inputs[1].value]).toEqual(['2', '100']);
+    expect(text()).not.toContain('no se pueden eliminar');
+  });
+
+  it('exposes the steps for a modal footer when actions are external', async () => {
+    const { fixture, element, type } = await render();
+    fixture.componentRef.setInput('actions', 'external');
+    await fixture.whenStable();
+    expect(element.querySelector('button')).toBeNull();
+
+    const form = fixture.componentInstance;
+    expect(form.canContinue()).toBe(false);
+    await type('Volumen', '2');
+    await type('Monto por folio', '100');
+    expect(form.canContinue()).toBe(true);
+    form.continue();
+    expect(form.step()).toBe('review');
+    form.back();
+    expect(form.step()).toBe('capture');
   });
 
   it('replaces the form with the reason when the certificate cannot issue (T-FOL-05)', async () => {
