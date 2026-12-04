@@ -1,0 +1,86 @@
+<table class="min-w-[820px]">
+  <caption class="sr-only">
+    Folios del certificado
+  </caption>
+  <thead>
+    <tr>
+      @if (selectable()) {
+        <th scope="col" class="w-12">
+          <!-- La etiqueta amplía el área táctil a 40 × 40 sin cambiar la altura de la fila. -->
+          <label class="-m-3 inline-grid size-10 cursor-pointer place-items-center">
+            <input
+              type="checkbox"
+              class="size-4 cursor-pointer accent-accent pointer-coarse:size-5"
+              data-select-all
+              aria-label="Seleccionar los folios vigentes de esta página"
+              [checked]="state() === 'all'"
+              [indeterminate]="state() === 'some'"
+              [disabled]="!anySelectable()"
+              (change)="toggledAll.emit(checked($event))"
+            />
+          </label>
+        </th>
+      }
+      <th scope="col">Folio</th>
+      <th scope="col" class="text-right">Monto</th>
+      <th scope="col" class="max-sm:hidden">Estado</th>
+      <th scope="col">Fecha redención</th>
+      <th scope="col">Billing Account</th>
+      <th scope="col">No. SR</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (folio of items(); track folio.code) {
+      <tr [attr.data-code]="folio.code" [class.bg-accent-soft/40]="selection().has(folio.code)">
+        @if (selectable()) {
+          <td>
+            @if (canSelect(folio)) {
+              <label class="-m-3 inline-grid size-10 cursor-pointer place-items-center">
+                <input
+                  type="checkbox"
+                  class="size-4 cursor-pointer accent-accent pointer-coarse:size-5"
+                  [attr.aria-label]="'Seleccionar folio ' + folio.code"
+                  [checked]="selection().has(folio.code)"
+                  (change)="toggled.emit({ code: folio.code, checked: checked($event) })"
+                />
+              </label>
+            } @else {
+              <span class="-m-3 inline-grid size-10 place-items-center">
+                <input
+                  type="checkbox"
+                  class="size-4 pointer-coarse:size-5"
+                  disabled
+                  [attr.aria-label]="
+                    'El folio ' + folio.code + ' está ' + folio.status + ' y no se puede marcar'
+                  "
+                  [title]="'Solo se pueden marcar folios vigentes'"
+                />
+              </span>
+            }
+          </td>
+        }
+        <td class="font-semibold">
+          {{ folio.code }}
+          @if (recent().has(folio.code)) {
+            <span
+              class="ml-2 rounded-full border border-line px-2 py-0.5 text-label font-semibold text-ink uppercase"
+              data-recent
+              >Nuevo</span
+            >
+          }
+          <!-- En móvil el estado va bajo el folio: su columna quedaría fuera de pantalla. -->
+          <div class="mt-1 sm:hidden">
+            <app-status-badge [tone]="tones[folio.status]">{{ folio.status }}</app-status-badge>
+          </div>
+        </td>
+        <td class="text-right">{{ folio.amount | mxn }}</td>
+        <td class="max-sm:hidden">
+          <app-status-badge [tone]="tones[folio.status]">{{ folio.status }}</app-status-badge>
+        </td>
+        <td>{{ folio.redeemedAt ? (folio.redeemedAt | date: 'dd/MM/yyyy') : '—' }}</td>
+        <td>{{ folio.billingAccount || '—' }}</td>
+        <td>{{ folio.srNumber || '—' }}</td>
+      </tr>
+    }
+  </tbody>
+</table>
