@@ -3,6 +3,8 @@ import localeEsMx from '@angular/common/locales/es-MX';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
+import { SessionStore } from '../../../../core/auth/session.store';
+import { ADMIN_USER } from '../../../../core/auth/testing';
 import { LocalUsersRepository } from '../../data/local/local-users.repository';
 import { ManagedUser } from '../../data/user.model';
 import { UsersRepository } from '../../data/users.repository';
@@ -10,13 +12,14 @@ import { UserFormModal } from './user-form-modal';
 
 registerLocaleData(localeEsMx);
 
-async function render(id?: string) {
+async function render(id?: string, sessionId?: string) {
   const repository = TestBed.configureTestingModule({
     providers: [
       { provide: LOCALE_ID, useValue: 'es-MX' },
       { provide: UsersRepository, useClass: LocalUsersRepository },
     ],
   }).inject(UsersRepository);
+  if (sessionId) TestBed.inject(SessionStore).set({ ...ADMIN_USER, id: sessionId });
   const fixture = TestBed.createComponent(UserFormModal);
   if (id) fixture.componentRef.setInput('user', await firstValueFrom(repository.getById(id)));
   const saved: ManagedUser[] = [];
@@ -63,10 +66,15 @@ describe('UserFormModal (P06, P07)', () => {
     submit().click();
     await stable();
 
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+    expect(element.querySelector('#user-email-error')?.textContent).toContain(
       'Ya existe un usuario registrado con ese correo.',
     );
+    expect(element.querySelector('#user-email')!.getAttribute('aria-invalid')).toBe('true');
     expect(saved).toEqual([]);
+
+    type('email', 'libre@example.com');
+    await stable();
+    expect(element.querySelector('#user-email-error')).toBeNull();
   });
 
   it('rejects an empty name and an invalid email (T-USR-03)', async () => {
@@ -94,5 +102,38 @@ describe('UserFormModal (P06, P07)', () => {
     await stable();
 
     expect(saved[0]).toMatchObject({ name: 'Daniela S.', email: 'daniela.sanchez@example.com' });
+  });
+
+  it('does not save an edit without changes', async () => {
+    const { element, submit } = await render('USR-004');
+
+    expect(submit().disabled).toBe(true);
+    expect(element.textContent).toContain('Sin cambios por guardar.');
+  });
+
+  it('asks for the own email before changing the own role', async () => {
+    const { element, role, submit, stable, saved } = await render('USR-001', 'USR-001');
+    role('USUARIO').click();
+    await stable();
+    submit().click();
+    await stable();
+
+    const confirm = () => element.querySelector<HTMLButtonElement>('[data-confirm]')!;
+    const input = element.querySelector<HTMLInputElement>('[data-confirm-step] input')!;
+    expect(saved).toEqual([]);
+    expect(confirm().disabled).toBe(true);
+
+    input.value = 'otro@example.com';
+    input.dispatchEvent(new Event('input'));
+    await stable();
+    expect(confirm().disabled).toBe(true);
+
+    input.value = ' Ana.Lopez@example.com ';
+    input.dispatchEvent(new Event('input'));
+    await stable();
+    confirm().click();
+    await stable();
+
+    expect(saved[0]).toMatchObject({ role: 'USUARIO' });
   });
 });

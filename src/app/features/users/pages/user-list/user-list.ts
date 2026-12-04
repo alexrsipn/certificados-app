@@ -63,6 +63,7 @@ export class UserList {
     const editing = this.editing();
     return editing === 'new' ? null : editing;
   });
+  protected readonly newId = signal<string | null>(null);
   protected readonly query = computed(() => readUserQuery(this.params()));
   protected readonly filtered = computed(() => hasUserFilters(this.query()));
 
@@ -107,9 +108,10 @@ export class UserList {
     const created = this.editing() === 'new';
     this.editing.set(null);
     this.toast.success(
-      created ? 'Usuario registrado correctamente.' : 'Cambios guardados correctamente.',
+      created ? `Usuario ${user.name} registrado.` : `Cambios de ${user.name} guardados.`,
     );
-    if (user.id === this.session.user()?.id) this.refreshOwnSession();
+    if (created) this.revealNew(user.id);
+    else if (user.id === this.session.user()?.id) this.refreshOwnSession();
     else this.page.reload();
   }
 
@@ -123,6 +125,18 @@ export class UserList {
 
   protected changePage(page: PageQuery): void {
     this.navigate({ ...this.query(), ...page });
+  }
+
+  /**
+   * Va sin filtros a la última página, donde queda el alta, y la marca como "Nuevo".
+   * TODO(Fase 5): supone que el servidor ordena por ID; confirmar con la API.
+   */
+  private revealNew(id: string): void {
+    this.newId.set(id);
+    const { pageSize } = this.query();
+    this.repository.list({ page: 1, pageSize }).subscribe(({ total }) => {
+      this.navigate({ page: Math.ceil(total / pageSize), pageSize });
+    });
   }
 
   /**

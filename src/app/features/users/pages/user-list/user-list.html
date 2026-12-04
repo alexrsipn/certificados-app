@@ -21,7 +21,7 @@
   <app-user-filters tableToolbar [value]="query()" (search)="search($event)" (cleared)="clear()" />
 
   @if (result(); as data) {
-    <app-user-table [items]="data.items" (edit)="editing.set($event)" />
+    <app-user-table [items]="data.items" [newId]="newId()" (edit)="editing.set($event)" />
   }
 
   <app-empty-state

@@ -1,8 +1,14 @@
 <app-modal
   [eyebrow]="user() ? 'Actualizar registro' : 'Nuevo registro'"
-  [title]="user() ? 'Modificar usuario' : 'Nuevo usuario'"
+  [title]="confirming() ? 'Confirma tu cambio' : user() ? 'Modificar usuario' : 'Nuevo usuario'"
   [subtitle]="
-    user() ? 'Actualiza los datos de la cuenta.' : 'Completa los datos básicos de la cuenta.'
+    confirming()
+      ? 'Vas a cambiar tu propio acceso.'
+      : isSelf
+        ? 'Esta es tu cuenta.'
+        : user()
+          ? 'Actualiza los datos de la cuenta.'
+          : 'Completa los datos básicos de la cuenta.'
   "
   [dismissible]="!saving()"
   (closed)="close()"
@@ -25,7 +31,34 @@
     </div>
   }
 
+  @if (confirming()) {
+    <form
+      data-confirm-step
+      class="grid grid-cols-1 gap-3 text-data"
+      (submit)="$event.preventDefault(); submit()"
+    >
+      @for (warning of warnings; track warning) {
+        <p class="font-semibold text-danger">{{ warning }}</p>
+      }
+      <p>
+        Rol: {{ user()!.role }} → {{ form.controls.role.value }} · Estatus: {{ user()!.status }} →
+        {{ form.controls.status.value }}
+      </p>
+      <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
+        Escribe tu correo ({{ user()!.email }}) para confirmar
+        <input
+          #confirmInput
+          class="field-control"
+          type="email"
+          autocomplete="off"
+          [formControl]="confirmation"
+        />
+      </label>
+    </form>
+  }
+
   <form
+    [class.hidden]="confirming()"
     id="user-form"
     class="grid grid-cols-1 gap-4"
     [formGroup]="form"
@@ -66,14 +99,21 @@
         autocomplete="off"
         [readonly]="!!user()"
         [attr.aria-required]="!user()"
-        [attr.aria-invalid]="invalid('email')"
-        [attr.aria-describedby]="invalid('email') ? 'user-email-error' : 'user-email-help'"
+        [attr.aria-invalid]="invalid('email') || emailTaken()"
+        [attr.aria-describedby]="
+          invalid('email') || emailTaken() ? 'user-email-error user-email-help' : 'user-email-help'
+        "
       />
       <p class="text-meta text-muted" id="user-email-help">
         {{ user() ? 'El correo no se puede modificar.' : 'Será su identificador de acceso.' }}
       </p>
       @if (invalid('email')) {
         <p class="text-meta text-danger" id="user-email-error">Escribe un correo válido.</p>
+      } @else if (emailTaken()) {
+        <p class="text-meta text-danger" id="user-email-error" role="alert">
+          Ya existe un usuario registrado con ese correo. Usa otro o búscalo en el listado; puede
+          estar Inactivo.
+        </p>
       }
     </div>
 
@@ -89,6 +129,14 @@
           </label>
         }
       </div>
+      <dl class="mt-1.5 grid gap-1 text-meta text-muted" data-role-help>
+        @for (role of roles; track role) {
+          <div>
+            <dt class="inline font-semibold">{{ role }}:</dt>
+            <dd class="inline">{{ roleHelp[role] }}</dd>
+          </div>
+        }
+      </dl>
     </fieldset>
 
     <div class="grid grid-cols-1 gap-1.5">
@@ -98,6 +146,12 @@
           <option [value]="status">{{ status }}</option>
         }
       </select>
+    </div>
+
+    <div aria-live="polite">
+      @for (warning of warnings; track warning) {
+        <p class="text-meta font-semibold text-danger" data-warning>{{ warning }}</p>
+      }
     </div>
 
     @if (user(); as current) {
@@ -118,15 +172,47 @@
   >
     Cancelar
   </button>
-  <button
-    modalFooter
-    appButton
-    type="submit"
-    form="user-form"
-    aria-describedby="user-required-help"
-    [loading]="saving()"
-    [disabled]="saving() || form.invalid"
-  >
-    {{ user() ? 'Guardar cambios' : 'Registrar usuario' }}
-  </button>
+  @if (confirming()) {
+    <button
+      modalFooter
+      appButton
+      type="button"
+      variant="secondary"
+      [disabled]="saving()"
+      (click)="back()"
+    >
+      Regresar
+    </button>
+  }
+  @if (confirming()) {
+    <button
+      modalFooter
+      appButton
+      type="button"
+      data-confirm
+      [loading]="saving()"
+      [disabled]="saving() || !confirmed()"
+      (click)="submit()"
+    >
+      Confirmar cambio
+    </button>
+  }
+  @if (!confirming() && unchanged) {
+    <span modalFooter class="self-center text-meta text-muted" id="user-unchanged">
+      Sin cambios por guardar.
+    </span>
+  }
+  @if (!confirming()) {
+    <button
+      modalFooter
+      appButton
+      type="submit"
+      form="user-form"
+      [attr.aria-describedby]="unchanged ? 'user-unchanged' : 'user-required-help'"
+      [loading]="saving()"
+      [disabled]="saving() || form.invalid || unchanged"
+    >
+      {{ user() ? 'Guardar cambios' : 'Registrar usuario' }}
+    </button>
+  }
 </app-modal>

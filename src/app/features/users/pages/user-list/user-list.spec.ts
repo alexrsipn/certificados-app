@@ -148,4 +148,28 @@ describe('UserList (P05)', () => {
     expect(session.isAuthenticated()).toBe(false);
     expect(router.url).toBe('/login');
   });
+
+  it('shows the new user on the last page, without filters, tagged "Nuevo"', async () => {
+    const { harness, element, router } = await render('/usuarios?role=ADMIN');
+    element.querySelector<HTMLButtonElement>('app-page-header button')!.click();
+    await harness.fixture.whenStable();
+    const modal = harness.fixture.debugElement.query(By.directive(UserFormModal))
+      .componentInstance as UserFormModal;
+    const users = TestBed.inject(UsersRepository);
+    for (const index of [1, 2, 3]) {
+      const created = await firstValueFrom(
+        users.create({
+          name: `Persona ${index}`,
+          email: `persona.${index}@example.com`,
+          role: 'USUARIO',
+          status: 'Activo',
+        }),
+      );
+      if (index === 3) modal.saved.emit(created);
+    }
+    await harness.fixture.whenStable();
+
+    expect(router.url).toBe('/usuarios?page=2');
+    expect(element.querySelector('[data-new]')?.closest('td')?.textContent).toContain('Persona 3');
+  });
 });

@@ -16,9 +16,13 @@ import { ManagedUser } from '../../data/user.model';
 })
 export class UserTable {
   readonly items = input.required<readonly ManagedUser[]>();
+  /** Usuario recién registrado. */
+  readonly newId = input<string | null>(null);
   readonly edit = output<ManagedUser>();
 
-  protected readonly canEdit = inject(SessionStore).can(PERMISSIONS.usuariosModificar);
+  private readonly session = inject(SessionStore);
+  protected readonly canEdit = this.session.can(PERMISSIONS.usuariosModificar);
+  protected readonly selfId = this.session.user()?.id;
   protected readonly statusTones = USER_STATUS_TONE;
   protected readonly roleTones = ROLE_TONE;
 }
