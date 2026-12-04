@@ -33,6 +33,14 @@ describe('ToastService', () => {
     expect(service.toasts()).toHaveLength(0);
   });
 
+  it('keeps errors visible until they are dismissed', () => {
+    service.error('No pudimos guardar.');
+
+    vi.advanceTimersByTime(60_000);
+
+    expect(service.toasts()).toHaveLength(1);
+  });
+
   it('honors a custom duration and 0 keeps it visible', () => {
     service.error('Error persistente.', { duration: 0 });
     service.success('Rápido.', { duration: 1000 });
