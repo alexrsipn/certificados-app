@@ -65,13 +65,24 @@
   --text-tag--line-height: 1;
   --text-tag--font-weight: 600;
 
-  --color-ink: #252525;
+  /* Marca izzi (plan §11). Amarillo, naranja y turquesa no sirven como texto sobre blanco. */
+  --color-brand-yellow: #fcd116;
+  --color-brand-magenta: #d60270;
+  --color-brand-turquoise: #00c1b5;
+  --color-brand-orange: #ffa807;
+  --color-brand-ink: #2b2b28;
+  --color-brand-gray: #939598;
+  --color-brand-turquoise-ink: #007a73;
+  --color-brand-orange-ink: #9a5b00;
+  --color-brand-yellow-ink: #7a5e00;
+
+  --color-ink: #2b2b28;
   --color-muted: #737373;
   --color-line: #e2e2e0;
   --color-accent: #202020;
   --color-accent-soft: #eeeeec;
-  --color-ochre: #d8ae32;
-  --color-ochre-ink: #876329;
+  --color-ochre: #fcd116;
+  --color-ochre-ink: #7a5e00;
   --color-danger: #a64c43;
 
   --shadow-panel: 0 12px 36px rgb(0 0 0 / 0.045);
@@ -98,5 +109,23 @@
 
   body {
     @apply bg-white text-ink antialiased;
+  }
+
+  /* Foco de teclado de marca (§11.3 #4). Los componentes no declaran su propio contorno. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-magenta);
+    outline-offset: 2px;
+  }
+}
+
+/* Enlaces y acciones de texto (§11.3 #5). */
+@utility text-link {
+  color: var(--color-brand-ink);
+  text-underline-offset: 4px;
+  transition: color 150ms;
+
+  &:hover {
+    color: var(--color-brand-magenta);
+    text-decoration-line: underline;
   }
 }

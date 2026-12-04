@@ -4,7 +4,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 export type ButtonSize = 'md' | 'sm';
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-[7px] border font-semibold whitespace-nowrap transition-[background-color,border-color,translate] duration-150 hover:not-disabled:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45';
+  'inline-flex items-center justify-center gap-2 rounded-[7px] border font-semibold whitespace-nowrap transition-[background-color,border-color,translate] duration-150 hover:not-disabled:-translate-y-px motion-reduce:transition-none motion-reduce:hover:translate-y-0 disabled:cursor-not-allowed disabled:opacity-45';
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:

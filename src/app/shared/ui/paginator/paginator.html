@@ -7,7 +7,7 @@
     <label class="flex items-center gap-2">
       Filas por página
       <select
-        class="h-8 cursor-pointer rounded-md border border-line bg-white px-2 text-meta text-ink outline-none focus:border-muted focus:ring-3 focus:ring-black/5"
+        class="h-8 cursor-pointer rounded-md border border-line bg-white px-2 text-meta text-ink"
         (change)="changeSize($event)"
       >
         @for (option of pageSizeOptions(); track option) {
