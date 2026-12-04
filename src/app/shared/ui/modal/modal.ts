@@ -4,11 +4,13 @@ import {
   DOCUMENT,
   DestroyRef,
   ElementRef,
+  afterEveryRender,
   afterNextRender,
   computed,
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { lockPageScroll } from '../../util/scroll-lock';
@@ -44,6 +46,7 @@ let nextId = 0;
 export class Modal {
   private readonly document = inject(DOCUMENT);
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
+  private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
   private readonly opener = this.document.activeElement as HTMLElement | null;
 
   readonly title = input.required<string>();
@@ -55,16 +58,24 @@ export class Modal {
   readonly dismissible = input(true);
   readonly closed = output<void>();
 
+  /** Hay contenido oculto bajo el pie: se marca con una sombra. */
+  protected readonly moreBelow = signal(false);
   protected readonly titleId = `app-modal-title-${++nextId}`;
   protected readonly sizeClass = computed(() => SIZES[this.size()]);
 
   constructor() {
     const unlockScroll = lockPageScroll(this.document);
     afterNextRender(() => this.focusInitial());
+    afterEveryRender(() => this.measure());
     inject(DestroyRef).onDestroy(() => {
       unlockScroll();
       this.opener?.focus?.();
     });
+  }
+
+  protected measure(): void {
+    const { scrollHeight, clientHeight, scrollTop } = this.body().nativeElement;
+    this.moreBelow.set(scrollHeight - clientHeight - scrollTop > 1);
   }
 
   protected requestClose(): void {

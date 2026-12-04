@@ -48,11 +48,17 @@
     </div>
 
     <!-- Solo el cuerpo hace scroll: el encabezado y los botones quedan a la vista. -->
-    <div data-modal-body class="-mx-1.5 min-h-0 flex-1 overflow-y-auto px-1.5 py-1">
+    <div
+      #body
+      data-modal-body
+      (scroll)="measure()"
+      class="-mx-1.5 min-h-0 flex-1 overflow-y-auto px-1.5 py-1"
+    >
       <ng-content />
     </div>
     <div
-      class="mt-4 flex shrink-0 flex-wrap justify-end gap-2 border-t border-line pt-4 empty:hidden"
+      class="mt-4 flex shrink-0 flex-wrap justify-end gap-2 border-t border-line pt-4 empty:hidden max-sm:flex-col-reverse max-sm:*:w-full data-more:shadow-[0_-12px_14px_-10px_rgb(0_0_0/0.28)]"
+      [attr.data-more]="moreBelow() ? '' : null"
     >
       <ng-content select="[modalFooter]" />
     </div>
