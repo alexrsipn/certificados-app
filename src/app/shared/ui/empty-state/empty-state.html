@@ -29,9 +29,9 @@
       }
     </svg>
   </div>
-  <h2 class="mb-1 text-sm font-bold text-ink">{{ title() }}</h2>
+  <h2 class="mb-1 text-section-title text-balance text-ink">{{ title() }}</h2>
   @if (message()) {
-    <p class="text-xs">{{ message() }}</p>
+    <p class="mx-auto max-w-[52ch] text-body text-pretty">{{ message() }}</p>
   }
   <div class="mt-4 flex flex-wrap justify-center gap-2 empty:hidden"><ng-content /></div>
 </div>

@@ -1,7 +1,69 @@
 @import 'tailwindcss';
 
+/*
+ * Respaldo de Montserrat con sus métricas sobre Arial: mientras carga la fuente (font-display:
+ * swap), el texto ocupa casi el mismo espacio y la página no salta al cambiar de fuente.
+ */
+@font-face {
+  font-family: 'Montserrat Fallback';
+  src: local('Arial');
+  size-adjust: 113.4%;
+  ascent-override: 85.4%;
+  descent-override: 22.1%;
+  line-gap-override: 0%;
+}
+
 @theme {
-  --font-sans: Arial, Helvetica, sans-serif;
+  /* Montserrat autoalojada (400/500/600/700, angular.json). TODO(FE-12): Gotham va primero si
+     marca entrega archivos web y licencia. */
+  --font-sans:
+    'Montserrat', 'Montserrat Fallback', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+
+  /*
+   * Escala tipográfica por rol (plan §11.2). Herramienta densa: el texto de trabajo va de 11 a
+   * 14 px y solo títulos y cifras crecen. Cada rol fija tamaño, interlineado, tracking y peso.
+   */
+  --text-page-title: 1.5rem;
+  --text-page-title--line-height: 1.25;
+  --text-page-title--letter-spacing: -0.015em;
+  --text-page-title--font-weight: 700;
+
+  --text-dialog-title: 1.25rem;
+  --text-dialog-title--line-height: 1.3;
+  --text-dialog-title--letter-spacing: -0.01em;
+  --text-dialog-title--font-weight: 600;
+
+  --text-section-title: 1rem;
+  --text-section-title--line-height: 1.4;
+  --text-section-title--font-weight: 600;
+
+  /* Cifras de métrica; se usan con `tabular-nums`. */
+  --text-figure: 1.5rem;
+  --text-figure--line-height: 1.15;
+  --text-figure--letter-spacing: -0.02em;
+  --text-figure--font-weight: 700;
+
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.55;
+
+  /* Celdas de tabla, botones, menú y toasts. */
+  --text-data: 0.8125rem;
+  --text-data--line-height: 1.4;
+
+  /* Paginador, migas de pan, etiquetas y notas de métrica. */
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.4;
+
+  /* Etiquetas en mayúsculas: encabezados de columna, secciones del menú, ambiente. */
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1.3;
+  --text-label--letter-spacing: 0.08em;
+  --text-label--font-weight: 600;
+
+  /* Insignias de estado y rol. */
+  --text-tag: 0.6875rem;
+  --text-tag--line-height: 1;
+  --text-tag--font-weight: 600;
 
   --color-ink: #252525;
   --color-muted: #737373;

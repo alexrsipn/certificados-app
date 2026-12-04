@@ -4,7 +4,7 @@
   <ng-content select="[topbarStart]" />
 
   <nav aria-label="Ruta de navegación" class="min-w-0 flex-1">
-    <ol class="truncate text-[11px] font-semibold text-muted">
+    <ol class="truncate text-meta font-medium text-muted">
       @for (crumb of crumbs(); track crumb.url + crumb.label; let last = $last) {
         <!-- En pantallas < sm solo se muestra la página actual. -->
         <li class="inline max-sm:not-last:hidden">
@@ -15,7 +15,7 @@
               >{{ crumb.label }}</a
             >
           } @else if (last) {
-            <span class="text-ink" aria-current="page">{{ crumb.label }}</span>
+            <span class="font-semibold text-ink" aria-current="page">{{ crumb.label }}</span>
           } @else {
             <span>{{ crumb.label }}</span>
           }
@@ -30,16 +30,18 @@
   <div class="flex shrink-0 items-center gap-3 sm:gap-4">
     @if (environmentLabel) {
       <span
-        class="hidden rounded-full border border-ochre/40 bg-ochre/10 px-2.5 py-1.5 text-[10px] font-medium tracking-wider text-ochre-ink sm:inline-block"
+        class="hidden rounded-full border border-ochre/40 bg-ochre/10 px-2.5 py-1.5 text-label text-ochre-ink sm:inline-block"
         [attr.title]="'Ambiente ' + environmentLabel"
         >{{ environmentLabel }}</span
       >
     }
     @if (user(); as current) {
-      <span class="flex items-center gap-2 border-l border-line pl-3 text-xs text-ink sm:pl-4">
+      <span
+        class="flex items-center gap-2 border-l border-line pl-3 text-data font-medium text-ink sm:pl-4"
+      >
         <span
           aria-hidden="true"
-          class="grid size-[30px] shrink-0 place-items-center rounded-full bg-accent-soft text-[11px] font-bold"
+          class="grid size-[30px] shrink-0 place-items-center rounded-full bg-accent-soft text-label tracking-normal"
           >{{ userInitials() }}</span
         >
         <span class="sr-only sm:not-sr-only sm:max-w-40 sm:truncate">{{ current.name }}</span>
@@ -47,7 +49,7 @@
     }
     <button
       type="button"
-      class="rounded-md border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      class="rounded-md border border-line bg-white px-3.5 py-2 text-data font-semibold text-ink transition-colors hover:border-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       (click)="logout()"
     >
       Salir

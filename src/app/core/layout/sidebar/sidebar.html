@@ -11,7 +11,7 @@
   <!-- TODO(FE-11): logo y nombre comercial cuando se reciban los recursos. -->
   <a
     routerLink="/certificados"
-    class="flex min-h-10 items-center rounded-md px-2.5 text-xs font-bold tracking-tight text-accent-soft"
+    class="flex min-h-10 items-center rounded-md px-2.5 text-body font-bold tracking-[0.04em] text-accent-soft"
     (click)="navigated.emit()"
   >
     GESTIÓN CERTIFICADOS
@@ -22,14 +22,14 @@
   <nav #nav aria-label="Menú principal" class="grid gap-6">
     @for (section of sections(); track section.label) {
       <div>
-        <p class="mx-2.5 mb-2 text-[10px] font-bold tracking-widest text-white/65 uppercase">
+        <p class="mx-2.5 mb-2 text-label text-white/65 uppercase">
           {{ section.label }}
         </p>
         <ul class="grid gap-1">
           @for (item of section.items; track item.path) {
             <li>
               <a
-                class="group relative flex min-h-10 items-center gap-3 rounded-md border border-transparent px-3 text-xs font-medium text-white/80 transition-colors hover:bg-white/5 hover:text-white aria-[current=page]:border-white/10 aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
+                class="group relative flex min-h-10 items-center gap-3 rounded-md border border-transparent px-3 text-data font-medium text-white/80 transition-colors hover:bg-white/5 hover:text-white aria-[current=page]:border-white/10 aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
                 [routerLink]="item.path"
                 routerLinkActive
                 ariaCurrentWhenActive="page"
@@ -85,12 +85,12 @@
     <div class="mt-auto flex items-center gap-2.5 border-t border-white/10 px-2 pt-3">
       <span
         aria-hidden="true"
-        class="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-[11px] font-bold"
+        class="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-label tracking-normal"
         >{{ userInitials() }}</span
       >
       <span class="min-w-0">
-        <strong class="block truncate text-xs">{{ current.name }}</strong>
-        <small class="mt-0.5 block text-[10px] text-white/65">{{ current.role }}</small>
+        <strong class="block truncate text-data font-semibold">{{ current.name }}</strong>
+        <small class="mt-0.5 block text-meta text-white/65">{{ current.role }}</small>
       </span>
     </div>
   }

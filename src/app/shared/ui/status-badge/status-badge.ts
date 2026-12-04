@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 export type BadgeTone = 'neutral' | 'muted' | 'warning' | 'danger' | 'outline' | 'strong';
 
 const BASE =
-  'inline-flex min-h-[23px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] leading-none font-semibold whitespace-nowrap';
+  'inline-flex min-h-[23px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-tag whitespace-nowrap';
 
 const TONES: Record<BadgeTone, { badge: string; dot: string }> = {
   neutral: { badge: 'border-transparent bg-accent-soft text-ink', dot: 'bg-ink' },
