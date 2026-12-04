@@ -84,3 +84,41 @@ export function validateFolioBatch(
   }
   return null;
 }
+
+/** Lo que queda sin poder emitirse después de un lote: saldo sin folios o folios sin saldo. */
+export type StrandedAfterBatch =
+  | { readonly kind: 'amount'; readonly amount: number }
+  | { readonly kind: 'folios'; readonly folios: number };
+
+/**
+ * Avisa si el lote deja saldo sin folios para emitirlo, o folios sin saldo para respaldarlos.
+ * Solo es un aviso: no bloquea el lote.
+ * TODO(BASE-4): falta definir si este caso se permite, se advierte o se bloquea.
+ */
+export function strandedAfterBatch(
+  certificate: Certificate,
+  request: FolioBatchRequest,
+): StrandedAfterBatch | null {
+  const folios = certificate.availableFolios - request.quantity;
+  const amountCents = toCents(availableAmount(certificate)) - toCents(batchTotal(request));
+  if (folios === 0 && amountCents > 0) return { kind: 'amount', amount: amountCents / 100 };
+  if (folios > 0 && amountCents < folios) return { kind: 'folios', folios };
+  return null;
+}
+
+/**
+ * Motivo por el que ya no se pueden emitir folios adicionales, o `null` si se puede.
+ * Lo usa P04 para explicar por qué "Emitir folios adicionales" está deshabilitado.
+ */
+export function issueMoreBlocker(certificate: Certificate, now: Date = new Date()): string | null {
+  if (certificate.status !== 'Activo') {
+    return `No se pueden emitir más folios: el certificado está ${certificate.status}.`;
+  }
+  if (certificate.expiresAt < todayIso(now)) {
+    const [year, month, day] = certificate.expiresAt.split('-');
+    return `No se pueden emitir más folios: el certificado caducó el ${day}/${month}/${year}.`;
+  }
+  if (certificate.availableFolios <= 0) return 'Ya no quedan folios por emitir.';
+  if (toCents(availableAmount(certificate)) <= 0) return 'Ya no queda saldo para emitir folios.';
+  return null;
+}

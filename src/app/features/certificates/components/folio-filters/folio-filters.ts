@@ -23,10 +23,16 @@ import { FolioFilterValues } from '../../pages/folio-management/folio-query';
 export class FolioFilters {
   /** Filtros vigentes (los de la URL); rellenan el formulario. */
   readonly value = input.required<FolioFilterValues>();
+  /** Certificado de la página, para que el ejemplo del filtro sea uno de sus folios. */
+  readonly certificateId = input<string>();
   readonly search = output<FolioFilterValues>();
   readonly cleared = output<void>();
 
   protected readonly statuses = FOLIO_STATUSES;
+  protected readonly codeExample = computed(() => {
+    const number = /^CERT-(\d+)$/.exec(this.certificateId() ?? '')?.[1];
+    return number ? `Ej. FOL-${number}-000001` : 'Código completo o parcial';
+  });
   /** En pantallas < sm los filtros empiezan plegados. */
   protected readonly open = signal(false);
   protected readonly activeCount = computed(() => {

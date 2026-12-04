@@ -48,6 +48,22 @@
           <dd>{{ after.amount | mxn }}</dd>
         </div>
       </dl>
+      <!-- TODO(BASE-4): falta definir si este caso se permite, se advierte o se bloquea. -->
+      @if (stranded(batch); as stuck) {
+        <p
+          class="mt-4 rounded-md border border-line bg-accent-soft/40 px-3 py-2 text-data"
+          data-stranded
+        >
+          @if (stuck.kind === 'amount') {
+            Este lote usa todos los folios: quedarán {{ stuck.amount | mxn }} de saldo sin folios
+            para emitirlo.
+          } @else {
+            Este lote deja {{ stuck.folios | number }}
+            {{ stuck.folios === 1 ? 'folio' : 'folios' }} por emitir sin saldo suficiente para
+            respaldarlos.
+          }
+        </p>
+      }
     </div>
 
     @if (actions() === 'inline') {

@@ -119,6 +119,23 @@ describe('FolioBatchForm', () => {
     expect(emitted).toEqual([{ quantity: 800, amountPerFolio: 250 }]);
   });
 
+  it('warns in the review when the batch leaves balance without folios (F4)', async () => {
+    const { fixture, element, type } = await render({
+      ...CERTIFICATE,
+      totalAmount: 30_000,
+      totalFolios: 30,
+      availableFolios: 30,
+    });
+    await type('Volumen', '30');
+    await type('Monto por folio', '100');
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+
+    expect(element.querySelector('[data-stranded]')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Este lote usa todos los folios: quedarán $27,000.00 de saldo sin folios para emitirlo.',
+    );
+  });
+
   it('goes back to the captured values', async () => {
     const { fixture, element, type, text } = await render();
     await type('Volumen', '2');

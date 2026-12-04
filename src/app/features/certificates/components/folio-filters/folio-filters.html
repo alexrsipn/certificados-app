@@ -38,7 +38,7 @@
 >
   <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
     Folio
-    <input class="field-control" formControlName="code" placeholder="Ej. FOL-000125-000001" />
+    <input class="field-control" formControlName="code" [placeholder]="codeExample()" />
   </label>
   <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
     Estado

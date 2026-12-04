@@ -27,6 +27,8 @@ export class FolioTable {
   readonly items = input.required<readonly Folio[]>();
   readonly selectable = input(false);
   readonly selection = input<ReadonlySet<string>>(new Set());
+  /** Folios del último lote emitido, marcados como nuevos. */
+  readonly recent = input<ReadonlySet<string>>(new Set());
   readonly toggled = output<FolioToggle>();
   readonly toggledAll = output<boolean>();
 

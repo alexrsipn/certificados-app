@@ -2,7 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import localeEsMx from '@angular/common/locales/es-MX';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { firstValueFrom } from 'rxjs';
 import { SessionUser } from '../../../../core/auth/auth.model';
@@ -111,7 +111,12 @@ describe('FolioManagement (P04)', () => {
     expect(query('[data-mode="manage"]')).not.toBeNull();
     expect(rows()).toHaveLength(3);
     expect(text()).toContain('Folios emitidos 3');
-    expect(TestBed.inject(ToastService).toasts()[0].message).toBe('3 folios generados.');
+    expect(TestBed.inject(ToastService).toasts()[0].message).toBe(
+      '3 folios generados: FOL-000126-000050 a FOL-000126-000052.',
+    );
+    // Los folios nuevos se marcan y el foco va a los resultados, no a <body> (F2, F3).
+    expect(element.querySelectorAll('[data-recent]')).toHaveLength(3);
+    expect(document.activeElement).toBe(query('[data-mode="manage"]'));
   });
 
   it('reads the filters from the URL (T-FOL-09)', async () => {
@@ -167,12 +172,14 @@ describe('FolioManagement (P04)', () => {
       'Vigente',
     ]);
     expect(text()).toContain('0 seleccionados');
+    // El botón que abrió el diálogo queda deshabilitado: el foco va al contador (F1).
+    expect(document.activeElement).toBe(query('[data-selection-status]'));
     expect(TestBed.inject(ToastService).toasts()[0].message).toBe(
       '2 folios marcados como "Caducado".',
     );
   });
 
-  it('shows only the count in the confirmation for more than 5 folios (F11)', async () => {
+  it('shows the amount and a sample of codes for more than 5 folios (F5)', async () => {
     const { query, stable, click } = await render('/certificados/CERT-000125/folios');
     const all = query<HTMLInputElement>('[data-select-all]')!;
     all.checked = true;
@@ -180,8 +187,20 @@ describe('FolioManagement (P04)', () => {
     await stable();
     await click(query('[data-status-action="Robo / Extravío"]'));
 
-    expect(query('app-confirm-dialog')?.textContent).toContain('¿Marcar 10 folios como');
-    expect(query('[data-confirm-codes]')).toBeNull();
+    const dialog = query('app-confirm-dialog')!;
+    expect(dialog.textContent).toContain('¿Marcar 10 folios como');
+    expect(
+      dialog.querySelector('[data-confirm-total]')?.textContent?.replace(/\s+/g, ' '),
+    ).toContain('10 folios · $5,000.00');
+    const listed = Array.from(dialog.querySelectorAll('[data-confirm-codes] li'), (node) =>
+      node.textContent?.trim(),
+    );
+    expect(listed).toEqual([
+      'FOL-000125-000001',
+      'FOL-000125-000002',
+      'FOL-000125-000003',
+      'y 7 más',
+    ]);
   });
 
   it('does nothing when the confirmation is cancelled', async () => {
@@ -198,7 +217,9 @@ describe('FolioManagement (P04)', () => {
   });
 
   it('offers "Emitir folios adicionales" in a modal while there are folios and balance (T-FOL-08)', async () => {
-    const { query, click, stable, text } = await render('/certificados/CERT-000125/folios');
+    const { harness, element, query, click, stable, text } = await render(
+      '/certificados/CERT-000125/folios',
+    );
     await click(query('[data-issue-more]'));
 
     const modal = query('app-modal')!;
@@ -217,10 +238,18 @@ describe('FolioManagement (P04)', () => {
       );
     await click(footerButton('Revisar'));
     expect(modal.querySelector('[data-review]')).not.toBeNull();
+    expect(modal.textContent).toContain('CERT-000125 · GEO Desarrollos');
     await click(footerButton('Procesar'));
+    await harness.fixture.whenStable();
 
     expect(query('app-modal')).toBeNull();
     expect(text()).toContain('Folios emitidos 26');
+    expect(TestBed.inject(Router).url).toBe('/certificados/CERT-000125/folios?page=3');
+    expect(
+      Array.from(element.querySelectorAll('tr:has([data-recent])'), (row) =>
+        row.getAttribute('data-code'),
+      ),
+    ).toEqual(['FOL-000125-000050', 'FOL-000125-000051']);
   });
 
   it('hides "Emitir folios adicionales" once the folios run out (T-FOL-08)', async () => {
@@ -235,11 +264,25 @@ describe('FolioManagement (P04)', () => {
     expect(query('[data-issue-more]')).toBeNull();
   });
 
-  it('hides "Emitir folios adicionales" for a certificate that cannot issue (T-FOL-05)', async () => {
+  it('explains why a certificate that cannot issue has no "Emitir" (T-FOL-05, F6, F7)', async () => {
     const { query } = await render('/certificados/CERT-000129/folios');
 
     expect(query('[data-mode="manage"]')).not.toBeNull();
     expect(query('[data-issue-more]')).toBeNull();
+    const blocked = query<HTMLButtonElement>('[data-issue-more-blocked]')!;
+    expect(blocked.disabled).toBe(true);
+    expect(query('#issue-more-reason')?.textContent?.trim()).toBe(
+      'No se pueden emitir más folios: el certificado está Vencido.',
+    );
+    expect(query('[data-expiry] app-status-badge')?.textContent?.trim()).toBe('Vencido');
+  });
+
+  it('suggests a folio of this certificate in the code filter (F8)', async () => {
+    const { query } = await render('/certificados/CERT-000127/folios');
+
+    expect(query<HTMLInputElement>('input[formcontrolname="code"]')!.placeholder).toBe(
+      'Ej. FOL-000127-000001',
+    );
   });
 
   it('exports every folio of the certificate', async () => {

@@ -3,11 +3,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   linkedSignal,
   signal,
+  untracked,
+  viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -26,16 +31,19 @@ import { MetricCard } from '../../../../shared/ui/metric-card/metric-card';
 import { Modal } from '../../../../shared/ui/modal/modal';
 import { PageHeader } from '../../../../shared/ui/page-header/page-header';
 import { Paginator } from '../../../../shared/ui/paginator/paginator';
+import { StatusBadge } from '../../../../shared/ui/status-badge/status-badge';
 import { ToastService } from '../../../../shared/ui/toast/toast.service';
+import { roundMoney } from '../../../../shared/util/round-money';
 import { toQueryParams } from '../../../../shared/util/query-params';
 import { FolioBatchForm } from '../../components/folio-batch-form/folio-batch-form';
 import { FolioFilters } from '../../components/folio-filters/folio-filters';
 import { FolioTable, FolioToggle } from '../../components/folio-table/folio-table';
 import { Certificate, availableAmount, issuedFolios } from '../../data/certificate.model';
 import { CertificatesRepository } from '../../data/certificates.repository';
-import { canIssueFolios } from '../../data/folio-batch.rules';
+import { canIssueFolios, issueMoreBlocker } from '../../data/folio-batch.rules';
 import { Folio, FolioBatchRequest, FolioStatusChange } from '../../data/folio.model';
 import { folioCountLabel, folioStatusConfirmation } from '../../data/folio-status.rules';
+import { CERTIFICATE_STATUS_TONE } from '../../data/status-tones';
 import { FolioExportService } from '../../services/folio-export.service';
 import { FolioFilterValues, hasFolioFilters, readFolioQuery } from './folio-query';
 import { effectiveSelection, toggleAll, toggleCode } from './folio-selection';
@@ -43,7 +51,12 @@ import { effectiveSelection, toggleAll, toggleCode } from './folio-selection';
 /** `generate`: sin folios y con permiso; `manage`: con folios; `empty`: sin folios, solo consulta. */
 export type FolioMode = 'generate' | 'manage' | 'empty';
 
+/** Hasta cuántos folios se listan completos en la confirmación; con más, una muestra. */
 const CONFIRM_LIST_LIMIT = 5;
+const CONFIRM_SAMPLE = 3;
+
+/** A dónde va el foco cuando termina una acción (el botón que la abrió puede ya no estar). */
+type FocusTarget = 'selection' | 'results';
 
 /** Textos de cada acción masiva. TODO(FE-8): por confirmar con producto. */
 const STATUS_ACTIONS: Readonly<
@@ -77,6 +90,7 @@ const STATUS_ACTIONS: Readonly<
     PageHeader,
     Paginator,
     RouterLink,
+    StatusBadge,
   ],
   templateUrl: './folio-management.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -89,10 +103,12 @@ export class FolioManagement {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly paramMap = toSignal(this.route.paramMap, { requireSync: true });
   private readonly queryParamMap = toSignal(this.route.queryParamMap, { requireSync: true });
 
   protected readonly permissions = PERMISSIONS;
+  protected readonly statusTones = CERTIFICATE_STATUS_TONE;
   protected readonly certificateId = computed(() => this.paramMap().get('id') ?? '');
   protected readonly query = computed(() => readFolioQuery(this.queryParamMap()));
   protected readonly filtered = computed(() => hasFolioFilters(this.query()));
@@ -140,6 +156,13 @@ export class FolioManagement {
       this.session.can(PERMISSIONS.foliosGenerar)
     );
   });
+  /** Con permiso de emitir pero sin poder hacerlo: el motivo junto al botón deshabilitado. */
+  protected readonly issueMoreReason = computed(() => {
+    const certificate = this.certificate();
+    if (this.mode() !== 'manage' || !certificate) return null;
+    if (!this.session.can(PERMISSIONS.foliosGenerar)) return null;
+    return issueMoreBlocker(certificate);
+  });
   protected readonly canAdminister = computed(() =>
     this.session.can(PERMISSIONS.foliosAdministrar),
   );
@@ -169,6 +192,22 @@ export class FolioManagement {
   protected readonly selectedCodes = computed(() =>
     effectiveSelection(this.selection(), this.result()?.items ?? []),
   );
+  /** Monto de los folios seleccionados, para la confirmación. */
+  protected readonly selectedAmount = computed(() => {
+    const codes = new Set(this.selectedCodes());
+    const items = this.result()?.items ?? [];
+    return roundMoney(
+      items.filter((folio) => codes.has(folio.code)).reduce((sum, folio) => sum + folio.amount, 0),
+    );
+  });
+  /** Códigos que se muestran en la confirmación: todos hasta 5, o una muestra y "N más". */
+  protected readonly confirmCodes = computed(() => {
+    const codes = this.selectedCodes();
+    const shown = codes.length <= CONFIRM_LIST_LIMIT ? codes : codes.slice(0, CONFIRM_SAMPLE);
+    return { shown, rest: codes.length - shown.length };
+  });
+  /** Folios del último lote, marcados en la tabla como nuevos. */
+  protected readonly recentCodes = signal<ReadonlySet<string>>(new Set());
 
   // --- Acciones ---------------------------------------------------------------------------
   protected readonly issuing = signal(false);
@@ -179,10 +218,23 @@ export class FolioManagement {
   protected readonly exporting = signal(false);
   protected readonly statusActions = STATUS_ACTIONS;
   protected readonly confirmation = folioStatusConfirmation;
-  /** Hasta cuántos folios se listan en la confirmación; con más, basta el conteo. */
-  protected readonly confirmListLimit = CONFIRM_LIST_LIMIT;
+
+  private readonly pendingFocus = signal<FocusTarget | null>(null);
+  private readonly selectionStatus = viewChild<ElementRef<HTMLElement>>('selectionStatus');
+  private readonly resultsRegion = viewChild<ElementRef<HTMLElement>>('resultsRegion');
 
   constructor() {
+    // Tras confirmar o generar, el diálogo se cierra y su botón puede quedar deshabilitado o
+    // desaparecer: el foco iría a <body>. Se espera a que no haya diálogos ni carga.
+    effect(() => {
+      const target = this.pendingFocus();
+      if (!target || this.pendingStatus() || this.issuing() || this.page.isLoading()) return;
+      const element = (target === 'selection' ? this.selectionStatus() : this.resultsRegion())
+        ?.nativeElement;
+      if (!element) return;
+      untracked(() => this.pendingFocus.set(null));
+      afterNextRender(() => element.focus(), { injector: this.injector });
+    });
     // Una página fuera de rango (por ejemplo, tras caducar los últimos folios filtrados) lleva a la última.
     effect(() => {
       if (!this.page.hasValue()) return;
@@ -238,14 +290,7 @@ export class FolioManagement {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (folios) => {
-          this.issuing.set(false);
-          this.toast.success(
-            folios.length === 1 ? '1 folio generado.' : `${folios.length} folios generados.`,
-          );
-          this.detail.reload();
-          this.page.reload();
-        },
+        next: (folios) => this.afterGenerate(folios),
         error: (failure: unknown) =>
           this.generateError.set(
             failure instanceof AppError
@@ -274,6 +319,7 @@ export class FolioManagement {
         finalize(() => {
           this.updating.set(false);
           this.pendingStatus.set(null);
+          this.pendingFocus.set('selection');
           this.page.reload();
           this.detail.reload();
         }),
@@ -310,6 +356,29 @@ export class FolioManagement {
     } finally {
       this.exporting.set(false);
     }
+  }
+
+  /**
+   * Cierra el modal, avisa con el rango de códigos y lleva, sin filtros, a la página donde
+   * empieza el lote, con sus folios marcados como nuevos.
+   * TODO(Fase 5): asume que la API ordena los folios por código ascendente, como el repo local.
+   */
+  private afterGenerate(folios: readonly Folio[]): void {
+    this.issuing.set(false);
+    const first = folios[0]?.code;
+    const last = folios[folios.length - 1]?.code;
+    this.toast.success(
+      folios.length === 1
+        ? `1 folio generado: ${first}.`
+        : `${folios.length} folios generados: ${first} a ${last}.`,
+    );
+    this.recentCodes.set(new Set(folios.map((folio) => folio.code)));
+    const { pageSize } = this.query();
+    // Los folios previos ocupan las posiciones 0…emitidos−1; el primero nuevo va después.
+    const firstPage = Math.floor(this.issued() / pageSize) + 1;
+    this.pendingFocus.set('results');
+    this.detail.reload();
+    this.navigate({ page: firstPage, pageSize });
   }
 
   private navigate(query: FolioFilterValues & PageQuery): void {

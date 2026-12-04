@@ -3,6 +3,8 @@ import { emptyFolioCounts } from './folio.model';
 import {
   batchTotal,
   canIssueFolios,
+  issueMoreBlocker,
+  strandedAfterBatch,
   maxAmountPerFolio,
   validateFolioBatch,
 } from './folio-batch.rules';
@@ -146,5 +148,47 @@ describe('batchTotal', () => {
   it('returns 0 for non-finite input so the live total never shows NaN', () => {
     expect(batchTotal({ quantity: NaN, amountPerFolio: 10 })).toBe(0);
     expect(batchTotal({ quantity: 2, amountPerFolio: NaN })).toBe(0);
+  });
+});
+
+describe('strandedAfterBatch', () => {
+  it('warns when the batch uses every folio but leaves balance (F4)', () => {
+    const cert = certificate({ totalAmount: 30_000, totalFolios: 30, availableFolios: 30 });
+    expect(strandedAfterBatch(cert, { quantity: 30, amountPerFolio: 100 })).toEqual({
+      kind: 'amount',
+      amount: 27_000,
+    });
+  });
+
+  it('warns when folios are left without balance to back them', () => {
+    const cert = certificate({ totalAmount: 1000, availableFolios: 10 });
+    expect(strandedAfterBatch(cert, { quantity: 4, amountPerFolio: 250 })).toEqual({
+      kind: 'folios',
+      folios: 6,
+    });
+  });
+
+  it('is null when both run out together or both stay usable', () => {
+    const cert = certificate({ totalAmount: 1000, availableFolios: 10 });
+    expect(strandedAfterBatch(cert, { quantity: 10, amountPerFolio: 100 })).toBeNull();
+    expect(strandedAfterBatch(cert, { quantity: 5, amountPerFolio: 100 })).toBeNull();
+  });
+});
+
+describe('issueMoreBlocker', () => {
+  it('explains why no more folios can be issued (F6)', () => {
+    expect(issueMoreBlocker(certificate({ status: 'Vencido' }), NOW)).toBe(
+      'No se pueden emitir más folios: el certificado está Vencido.',
+    );
+    expect(issueMoreBlocker(certificate({ expiresAt: '2026-12-03' }), NOW)).toBe(
+      'No se pueden emitir más folios: el certificado caducó el 03/12/2026.',
+    );
+    expect(issueMoreBlocker(certificate({ availableFolios: 0 }), NOW)).toBe(
+      'Ya no quedan folios por emitir.',
+    );
+    expect(issueMoreBlocker(certificate({ usedAmount: 1000 }), NOW)).toBe(
+      'Ya no queda saldo para emitir folios.',
+    );
+    expect(issueMoreBlocker(certificate(), NOW)).toBeNull();
   });
 });

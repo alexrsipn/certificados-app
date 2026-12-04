@@ -61,6 +61,13 @@
         }
         <td class="font-semibold">
           {{ folio.code }}
+          @if (recent().has(folio.code)) {
+            <span
+              class="ml-2 rounded-full border border-line px-2 py-0.5 text-label font-semibold text-ink uppercase"
+              data-recent
+              >Nuevo</span
+            >
+          }
           <!-- En móvil el estado va bajo el folio: su columna quedaría fuera de pantalla. -->
           <div class="mt-1 sm:hidden">
             <app-status-badge [tone]="tones[folio.status]">{{ folio.status }}</app-status-badge>

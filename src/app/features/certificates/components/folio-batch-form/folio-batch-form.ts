@@ -23,6 +23,7 @@ import {
   FolioBatchField,
   batchTotal,
   maxAmountPerFolio,
+  strandedAfterBatch,
   validateFolioBatch,
 } from '../../data/folio-batch.rules';
 import { FolioBatchRequest } from '../../data/folio.model';
@@ -126,6 +127,11 @@ export class FolioBatchForm {
       () => this.host.nativeElement.querySelector<HTMLInputElement>('input')?.focus(),
       { injector: this.injector },
     );
+  }
+
+  /** Saldo o folios que el lote dejaría sin poder emitirse (aviso, no bloquea). */
+  protected stranded(request: FolioBatchRequest) {
+    return strandedAfterBatch(this.certificate(), request);
   }
 
   /** Saldo y folios que quedarían después del lote en revisión. */
