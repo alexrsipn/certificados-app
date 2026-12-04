@@ -1,4 +1,5 @@
 import { registerLocaleData } from '@angular/common';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localeEsMx from '@angular/common/locales/es-MX';
 import {
   ApplicationConfig,
@@ -15,6 +16,7 @@ import { AuthRepository } from './core/auth/auth.repository';
 import { AuthService } from './core/auth/auth.service';
 import { LOCAL_AUTH_ACCOUNTS, LocalAuthRepository } from './core/auth/local/local-auth.repository';
 import { APP_CONFIG } from './core/config/app-config.token';
+import { apiInterceptor } from './core/http/api.interceptor';
 import { CertificatesRepository } from './features/certificates/data/certificates.repository';
 import { LocalCertificatesRepository } from './features/certificates/data/local/local-certificates.repository';
 import { LocalUsersRepository } from './features/users/data/local/local-users.repository';
@@ -27,6 +29,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    provideHttpClient(withInterceptors([apiInterceptor])),
     { provide: LOCALE_ID, useValue: 'es-MX' },
     { provide: APP_CONFIG, useValue: environment },
     // Recupera la sesión antes de la primera navegación para que los guards la lean al instante.

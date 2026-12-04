@@ -88,4 +88,59 @@ describe('AuthService', () => {
 
     expect(session.isAuthenticated()).toBe(false);
   });
+
+  describe('expireSession', () => {
+    let router: Router;
+    let navigate: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      router = TestBed.inject(Router);
+      navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    });
+
+    it('clears the session and goes to /login with the current URL as returnUrl', () => {
+      session.set(ADMIN_USER);
+      vi.spyOn(router, 'url', 'get').mockReturnValue('/certificados/CERT-000125');
+
+      service.expireSession();
+
+      expect(session.isAuthenticated()).toBe(false);
+      expect(navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: { returnUrl: '/certificados/CERT-000125' },
+      });
+    });
+
+    it('prefers the destination of the navigation in progress', () => {
+      session.set(ADMIN_USER);
+      const extractedUrl = router.parseUrl('/certificados/CERT-000125/folios?page=2');
+      vi.spyOn(router, 'currentNavigation').mockReturnValue({
+        extractedUrl,
+      } as ReturnType<Router['currentNavigation']>);
+
+      service.expireSession();
+
+      expect(navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: { returnUrl: '/certificados/CERT-000125/folios?page=2' },
+      });
+    });
+
+    it('does not navigate when there was no session (login, restore, repeated 401)', () => {
+      service.expireSession();
+
+      session.set(ADMIN_USER);
+      service.expireSession();
+      service.expireSession();
+
+      expect(navigate).toHaveBeenCalledOnce();
+    });
+
+    it('omits an unsafe returnUrl', () => {
+      session.set(ADMIN_USER);
+      vi.spyOn(router, 'url', 'get').mockReturnValue('//evil.example.com');
+
+      service.expireSession();
+
+      expect(navigate).toHaveBeenCalledWith(['/login'], {});
+    });
+  });
 });
