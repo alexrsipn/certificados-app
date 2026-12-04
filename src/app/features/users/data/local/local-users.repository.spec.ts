@@ -1,11 +1,27 @@
 import { firstValueFrom } from 'rxjs';
-import { LocalUsersRepository } from './local-users.repository';
+import { UserDraft } from '../user.model';
+import { LOCAL_ACTOR, LocalUsersRepository } from './local-users.repository';
+
+const NOW = new Date('2026-12-07T15:30:00.000Z');
+
+const DRAFT: UserDraft = {
+  name: '  Nuevo Usuario ',
+  email: 'Nuevo.Usuario@Example.com',
+  role: 'USUARIO',
+  status: 'Activo',
+};
 
 describe('LocalUsersRepository', () => {
   let repository: LocalUsersRepository;
 
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
     repository = new LocalUsersRepository();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   describe('list', () => {
@@ -36,6 +52,22 @@ describe('LocalUsersRepository', () => {
       expect(inactive.total).toBe(2);
       expect(combined.items.map((user) => user.id)).toEqual(['USR-008']);
     });
+
+    it('filters by role and combines it with the status', async () => {
+      const admins = await firstValueFrom(
+        repository.list({ page: 1, pageSize: 10, role: 'ADMIN' }),
+      );
+      const activeUsers = await firstValueFrom(
+        repository.list({ page: 1, pageSize: 10, role: 'USUARIO', status: 'Activo' }),
+      );
+      expect(admins.items.map((user) => user.id)).toEqual([
+        'USR-001',
+        'USR-002',
+        'USR-007',
+        'USR-008',
+      ]);
+      expect(activeUsers.items.map((user) => user.id)).toEqual(['USR-003', 'USR-004', 'USR-006']);
+    });
   });
 
   it('returns null for an unknown user', async () => {
@@ -43,83 +75,71 @@ describe('LocalUsersRepository', () => {
   });
 
   describe('create', () => {
-    it('assigns the next id, trims the name and stores the email in lowercase', async () => {
-      const created = await firstValueFrom(
-        repository.create({
-          name: '  Nuevo Usuario ',
-          email: 'Nuevo.Usuario@Example.com',
-          status: 'Activo',
-        }),
-      );
+    it('assigns the next id, normalizes the data and records the audit fields', async () => {
+      const created = await firstValueFrom(repository.create(DRAFT));
       expect(created).toEqual({
         id: 'USR-009',
         name: 'Nuevo Usuario',
         email: 'nuevo.usuario@example.com',
+        role: 'USUARIO',
         status: 'Activo',
+        createdAt: NOW.toISOString(),
+        updatedAt: NOW.toISOString(),
+        updatedBy: LOCAL_ACTOR,
       });
       expect(await firstValueFrom(repository.getById('USR-009'))).toEqual(created);
     });
 
     it('rejects a duplicate email regardless of case', async () => {
       await expect(
-        firstValueFrom(
-          repository.create({ name: 'Otra', email: 'ANA.LOPEZ@example.com', status: 'Activo' }),
-        ),
+        firstValueFrom(repository.create({ ...DRAFT, email: 'ANA.LOPEZ@example.com' })),
       ).rejects.toThrow('Ya existe un usuario registrado con ese correo.');
     });
 
     it('rejects invalid data', async () => {
+      await expect(firstValueFrom(repository.create({ ...DRAFT, name: '' }))).rejects.toThrow(
+        'Escribe el nombre del usuario.',
+      );
       await expect(
-        firstValueFrom(repository.create({ name: '', email: 'x@example.com', status: 'Activo' })),
-      ).rejects.toThrow('Escribe el nombre del usuario.');
-      await expect(
-        firstValueFrom(repository.create({ name: 'X', email: 'no-es-correo', status: 'Activo' })),
+        firstValueFrom(repository.create({ ...DRAFT, email: 'no-es-correo' })),
       ).rejects.toThrow('Escribe un correo válido.');
     });
   });
 
   describe('update', () => {
-    it('updates the user and keeps the id', async () => {
+    it('changes name, role and status and records who modified it', async () => {
+      const before = await firstValueFrom(repository.getById('USR-003'));
       const updated = await firstValueFrom(
-        repository.update('USR-001', {
-          name: 'Ana L.',
-          email: 'ana.lopez@example.com',
-          status: 'Inactivo',
-        }),
+        repository.update('USR-003', { name: ' Mariana T. ', role: 'ADMIN', status: 'Inactivo' }),
       );
       expect(updated).toEqual({
-        id: 'USR-001',
-        name: 'Ana L.',
-        email: 'ana.lopez@example.com',
+        ...before,
+        name: 'Mariana T.',
+        role: 'ADMIN',
         status: 'Inactivo',
+        updatedAt: NOW.toISOString(),
+        updatedBy: LOCAL_ACTOR,
       });
     });
 
-    it('rejects an email used by another user but allows keeping the own one', async () => {
+    it('keeps the email and the creation date', async () => {
+      const updated = await firstValueFrom(
+        repository.update('USR-001', { name: 'Ana L.', role: 'ADMIN', status: 'Activo' }),
+      );
+      expect(updated.email).toBe('ana.lopez@example.com');
+      expect(updated.createdAt).toBe('2026-09-01T09:00:00-06:00');
+    });
+
+    it('rejects invalid data', async () => {
       await expect(
-        firstValueFrom(
-          repository.update('USR-001', {
-            name: 'Ana',
-            email: 'angel.reyes@example.com',
-            status: 'Activo',
-          }),
-        ),
-      ).rejects.toThrow('Ya existe un usuario registrado con ese correo.');
-      await expect(
-        firstValueFrom(
-          repository.update('USR-001', {
-            name: 'Ana',
-            email: 'Ana.Lopez@example.com',
-            status: 'Activo',
-          }),
-        ),
-      ).resolves.toBeTruthy();
+        firstValueFrom(repository.update('USR-001', { name: '', role: 'ADMIN', status: 'Activo' })),
+      ).rejects.toThrow('Escribe el nombre del usuario.');
     });
 
     it('rejects an unknown user', async () => {
       await expect(
         firstValueFrom(
-          repository.update('USR-999', { name: 'X', email: 'x@example.com', status: 'Activo' }),
+          repository.update('USR-999', { name: 'X', role: 'USUARIO', status: 'Activo' }),
         ),
       ).rejects.toThrow('No encontramos este usuario.');
     });
