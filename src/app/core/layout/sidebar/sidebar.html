@@ -11,9 +11,27 @@
   <!-- TODO(FE-11): logo y nombre comercial cuando se reciban los recursos. -->
   <a
     routerLink="/certificados"
-    class="flex min-h-10 items-center rounded-md px-2.5 text-body font-bold tracking-[0.04em] text-accent-soft"
+    class="flex min-h-10 items-center gap-2.5 rounded-md px-2.5 text-body font-bold tracking-[0.04em] text-accent-soft"
     (click)="navigated.emit()"
   >
+    <span
+      data-brand-mark
+      aria-hidden="true"
+      class="grid size-8 shrink-0 place-items-center rounded-md bg-brand-yellow text-brand-ink"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="size-[18px]"
+      >
+        <path d="M7 3h7l4 4v14H7z" />
+        <path d="M14 3v4h4M10 12h5M10 16h5" />
+      </svg>
+    </span>
     GESTIÓN CERTIFICADOS
   </a>
 
@@ -37,7 +55,7 @@
               >
                 <span
                   aria-hidden="true"
-                  class="absolute -left-px hidden h-6 w-[3px] rounded-r bg-ochre group-aria-[current=page]:block"
+                  class="absolute -left-px hidden h-6 w-[3px] rounded-r bg-brand-yellowgroup-aria-[current=page]:block"
                 ></span>
                 @switch (item.icon) {
                   @case ('certificates') {
@@ -49,7 +67,7 @@
                       stroke-width="1.5"
                       stroke-linecap="round"
                       stroke-linejoin="round"
-                      class="size-4 shrink-0 text-white/60 group-aria-[current=page]:text-ochre"
+                      class="size-4 shrink-0 text-white/60 group-aria-[current=page]:text-white"
                     >
                       <path d="M7 3h7l4 4v14H7z" />
                       <path d="M14 3v4h4M10 12h5M10 16h5" />
@@ -64,7 +82,7 @@
                       stroke-width="1.5"
                       stroke-linecap="round"
                       stroke-linejoin="round"
-                      class="size-4 shrink-0 text-white/60 group-aria-[current=page]:text-ochre"
+                      class="size-4 shrink-0 text-white/60 group-aria-[current=page]:text-white"
                     >
                       <circle cx="9" cy="8" r="3" />
                       <path d="M3.5 19c.5-3 2.5-4.5 5.5-4.5s5 1.5 5.5 4.5" />

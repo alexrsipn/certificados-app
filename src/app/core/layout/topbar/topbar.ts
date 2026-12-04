@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { SignatureStripe } from '../../../shared/ui/signature-stripe/signature-stripe';
 import { initials } from '../../../shared/util/text';
 import { AuthService } from '../../auth/auth.service';
 import { SessionStore } from '../../auth/session.store';
@@ -14,7 +15,7 @@ import { Breadcrumb, buildBreadcrumbs } from '../breadcrumb';
  */
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink],
+  imports: [RouterLink, SignatureStripe],
   templateUrl: './topbar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
