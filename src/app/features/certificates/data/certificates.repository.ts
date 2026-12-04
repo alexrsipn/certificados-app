@@ -1,0 +1,32 @@
+import { Observable } from 'rxjs';
+import { Page, PageQuery } from '../../../core/pagination/page.model';
+import { Certificate, CertificateDraft, CertificateQuery } from './certificate.model';
+import { Folio, FolioBatchRequest, FolioStatusChange } from './folio.model';
+
+/**
+ * Acceso a datos de certificados y sus folios. Es el único punto que cambia al conectar el backend:
+ * se sustituye `LocalCertificatesRepository` por una implementación `api` en `app.config.ts`.
+ * Los IDs, la secuencia de folios, el redondeo y los límites son autoridad del servidor.
+ * Los errores de negocio se emiten como `AppError` con mensaje en español.
+ */
+export abstract class CertificatesRepository {
+  abstract list(query: CertificateQuery): Observable<Page<Certificate>>;
+
+  /** Tipos presentes en los datos, para poblar el filtro del listado. */
+  abstract types(): Observable<string[]>;
+
+  /** `null` si el certificado no existe. */
+  abstract getById(id: string): Observable<Certificate | null>;
+
+  abstract create(draft: CertificateDraft): Observable<Certificate>;
+
+  abstract listFolios(certificateId: string, query: PageQuery): Observable<Page<Folio>>;
+
+  /** Todos los folios del certificado, para exportar a Excel (o un endpoint de exportación). */
+  abstract listAllFolios(certificateId: string): Observable<Folio[]>;
+
+  /** Genera un lote y devuelve los folios creados. */
+  abstract generateFolios(certificateId: string, request: FolioBatchRequest): Observable<Folio[]>;
+
+  abstract updateFolioStatus(codes: string[], status: FolioStatusChange): Observable<void>;
+}

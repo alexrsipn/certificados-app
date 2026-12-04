@@ -42,6 +42,7 @@ referencia-dd/
 AGENTS.md
 .claude/
 .opencode/
+CLAUDE.md
 
 # System files
 .DS_Store
