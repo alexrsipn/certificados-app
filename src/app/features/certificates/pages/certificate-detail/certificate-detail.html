@@ -7,7 +7,11 @@
     </button>
   </app-empty-state>
 } @else if (certificate(); as item) {
-  <a class="mb-3 inline-block text-link text-meta font-semibold" routerLink="/certificados">
+  <a
+    class="mb-3 inline-block text-link text-meta font-semibold"
+    routerLink="/certificados"
+    [queryParams]="listParams"
+  >
     ← Volver al listado
   </a>
 
@@ -42,6 +46,6 @@
     title="No encontramos este certificado"
     message="El registro puede haberse eliminado o el identificador no es válido."
   >
-    <a appButton routerLink="/certificados">Volver al listado</a>
+    <a appButton routerLink="/certificados" [queryParams]="listParams">Volver al listado</a>
   </app-empty-state>
 }

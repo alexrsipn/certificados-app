@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, tap } from 'rxjs';
+import { QueryMemory } from '../layout/query-memory';
 import { LoginCredentials, SessionUser } from './auth.model';
 import { AuthRepository } from './auth.repository';
 import { safeReturnUrl } from './return-url';
@@ -15,6 +16,7 @@ export class AuthService {
   private readonly repository = inject(AuthRepository);
   private readonly session = inject(SessionStore);
   private readonly router = inject(Router);
+  private readonly queryMemory = inject(QueryMemory);
 
   login(credentials: LoginCredentials): Observable<SessionUser> {
     return this.repository.login(credentials).pipe(tap((user) => this.session.set(user)));
@@ -26,6 +28,7 @@ export class AuthService {
       catchError(() => of(undefined)),
       finalize(() => {
         this.session.clear();
+        this.queryMemory.clear();
         void this.router.navigateByUrl(LOGIN_PATH);
       }),
     );

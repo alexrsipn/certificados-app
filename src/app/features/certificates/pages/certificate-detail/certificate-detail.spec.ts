@@ -2,18 +2,19 @@ import { registerLocaleData } from '@angular/common';
 import localeEsMx from '@angular/common/locales/es-MX';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Params, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SessionUser } from '../../../../core/auth/auth.model';
 import { SessionStore } from '../../../../core/auth/session.store';
 import { ADMIN_USER, BASIC_USER } from '../../../../core/auth/testing';
+import { QueryMemory } from '../../../../core/layout/query-memory';
 import { CertificatesRepository } from '../../data/certificates.repository';
 import { LocalCertificatesRepository } from '../../data/local/local-certificates.repository';
 import { CertificateDetail } from './certificate-detail';
 
 registerLocaleData(localeEsMx);
 
-async function render(id: string, user: SessionUser = ADMIN_USER) {
+async function render(id: string, user: SessionUser = ADMIN_USER, search?: Params) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'certificados/:id', component: CertificateDetail }]),
@@ -22,6 +23,7 @@ async function render(id: string, user: SessionUser = ADMIN_USER) {
     ],
   });
   TestBed.inject(SessionStore).set(user);
+  if (search) TestBed.inject(QueryMemory).remember('/certificados', search);
   const harness = await RouterTestingHarness.create();
   await harness.navigateByUrl(`/certificados/${id}`);
   await harness.fixture.whenStable();
@@ -59,6 +61,14 @@ describe('CertificateDetail (P03)', () => {
 
     expect(action()?.textContent?.trim()).toBe('Ver folios');
     expect(element.textContent).not.toContain('Generar folios');
+  });
+
+  it('goes back to the list keeping the search', async () => {
+    const { element } = await render('CERT-000125', ADMIN_USER, { type: 'Retail', page: 2 });
+
+    expect(element.querySelector('a')?.getAttribute('href')).toBe(
+      '/certificados?type=Retail&page=2',
+    );
   });
 
   it('shows the not found state (T-CER-11)', async () => {

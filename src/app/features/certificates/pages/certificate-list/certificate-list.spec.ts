@@ -5,10 +5,11 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { SessionUser } from '../../../../core/auth/auth.model';
 import { SessionStore } from '../../../../core/auth/session.store';
 import { ADMIN_USER, BASIC_USER } from '../../../../core/auth/testing';
+import { QueryMemory } from '../../../../core/layout/query-memory';
 import { CertificateFormModal } from '../../components/certificate-form-modal/certificate-form-modal';
 import { CertificatesRepository } from '../../data/certificates.repository';
 import { LocalCertificatesRepository } from '../../data/local/local-certificates.repository';
@@ -43,7 +44,7 @@ async function render(url = '/certificados', user: SessionUser = ADMIN_USER, emp
     );
   const control = (name: string) =>
     element.querySelector<HTMLInputElement>(`[formControlName="${name}"]`)!;
-  return { harness, element, button, rowIds, control, router: TestBed.inject(Router) };
+  return { harness, element, button, rowIds, control, repository, router: TestBed.inject(Router) };
 }
 
 describe('CertificateList (P01)', () => {
@@ -79,6 +80,39 @@ describe('CertificateList (P01)', () => {
 
     expect(router.url).toBe('/certificados');
     expect(rowIds().length).toBeGreaterThan(1);
+  });
+
+  it('reloads only the table when the same search is submitted again', async () => {
+    const { harness, element, repository, router } = await render('/certificados?type=Retail');
+    const list = vi.spyOn(repository, 'list');
+
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await harness.fixture.whenStable();
+
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(router.url).toBe('/certificados?type=Retail');
+  });
+
+  it('keeps the previous rows while the new results load', async () => {
+    const { harness, element, repository, rowIds, control } = await render();
+    const before = rowIds();
+    vi.spyOn(repository, 'list').mockReturnValue(NEVER);
+
+    control('id').value = 'zzz';
+    control('id').dispatchEvent(new Event('input'));
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    // La carga queda pendiente a propósito: no se puede esperar a `whenStable`.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    harness.detectChanges();
+
+    expect(rowIds()).toEqual(before);
+    expect(element.textContent).toContain('Cargando…');
+  });
+
+  it('remembers the search to come back to it', async () => {
+    await render('/certificados?type=Retail');
+
+    expect(TestBed.inject(QueryMemory).get('/certificados')).toEqual({ type: 'Retail' });
   });
 
   it('shows the "no data" empty state without filters', async () => {

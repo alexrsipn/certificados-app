@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { QueryMemory } from '../../../../core/layout/query-memory';
 import { PERMISSIONS } from '../../../../core/auth/permissions';
 import { SessionStore } from '../../../../core/auth/session.store';
 import { AppError } from '../../../../shared/models/app-error';
@@ -28,6 +29,8 @@ export interface FolioAction {
 export class CertificateDetail {
   private readonly repository = inject(CertificatesRepository);
   private readonly session = inject(SessionStore);
+  /** Búsqueda con la que se llegó desde P01. */
+  protected readonly listParams = inject(QueryMemory).get('/certificados') ?? {};
   private readonly params = toSignal(inject(ActivatedRoute).paramMap, { requireSync: true });
 
   protected readonly detail = rxResource({

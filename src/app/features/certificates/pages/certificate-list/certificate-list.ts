@@ -1,9 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HasPermissionDirective } from '../../../../core/auth/has-permission.directive';
 import { PERMISSIONS } from '../../../../core/auth/permissions';
-import { PageQuery } from '../../../../core/pagination/page.model';
+import { QueryMemory } from '../../../../core/layout/query-memory';
+import { Page, PageQuery } from '../../../../core/pagination/page.model';
 import { AppError } from '../../../../shared/models/app-error';
 import { Button } from '../../../../shared/ui/button/button';
 import { DataTable } from '../../../../shared/ui/data-table/data-table';
@@ -54,9 +63,14 @@ export class CertificateList {
     stream: ({ params }) => this.repository.list(params),
   });
 
-  protected readonly result = computed(() =>
-    this.page.hasValue() ? this.page.value() : undefined,
-  );
+  /** Mientras recarga se conservan las filas anteriores bajo el indicador de la tabla. */
+  protected readonly result = linkedSignal<
+    Page<Certificate> | undefined,
+    Page<Certificate> | undefined
+  >({
+    source: () => (this.page.hasValue() ? this.page.value() : undefined),
+    computation: (next, previous) => next ?? previous?.value,
+  });
   protected readonly typeOptions = computed(() =>
     this.types.hasValue() ? this.types.value() : [],
   );
@@ -65,6 +79,11 @@ export class CertificateList {
     if (!error) return null;
     return error instanceof AppError ? error.message : 'No pudimos cargar los certificados.';
   });
+
+  constructor() {
+    const memory = inject(QueryMemory);
+    effect(() => memory.remember('/certificados', toQueryParams({ ...this.query() })));
+  }
 
   /** TODO(FE-4): suposición del plan: cerrar, avisar y abrir el detalle del nuevo certificado. */
   protected onCreated(certificate: Certificate): void {
@@ -86,9 +105,12 @@ export class CertificateList {
   }
 
   private navigate(query: CertificateFilterValues & PageQuery): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: toQueryParams({ ...query }),
-    });
+    const extras = { relativeTo: this.route, queryParams: toQueryParams({ ...query }) };
+    // La misma búsqueda no cambia la URL: se vuelve a pedir solo la tabla.
+    if (this.router.serializeUrl(this.router.createUrlTree([], extras)) === this.router.url) {
+      this.page.reload();
+      return;
+    }
+    void this.router.navigate([], extras);
   }
 }

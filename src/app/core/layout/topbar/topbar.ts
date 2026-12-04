@@ -8,6 +8,7 @@ import { AuthService } from '../../auth/auth.service';
 import { SessionStore } from '../../auth/session.store';
 import { APP_CONFIG } from '../../config/app-config.token';
 import { Breadcrumb, buildBreadcrumbs } from '../breadcrumb';
+import { QueryMemory } from '../query-memory';
 
 /**
  * Barra superior: breadcrumb de la ruta activa, insignia de ambiente (oculta en producción),
@@ -23,6 +24,7 @@ import { Breadcrumb, buildBreadcrumbs } from '../breadcrumb';
 export class Topbar {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  protected readonly queryMemory = inject(QueryMemory);
 
   protected readonly environmentLabel = inject(APP_CONFIG).environmentLabel;
   protected readonly user = inject(SessionStore).user;
