@@ -1,0 +1,25 @@
+<app-modal role="alertdialog" [title]="title()" [dismissible]="!busy()" (closed)="cancel()">
+  <div class="text-[13px] leading-relaxed text-ink"><ng-content /></div>
+  <ng-container modalFooter>
+    <button
+      appButton
+      data-autofocus
+      type="button"
+      variant="secondary"
+      [disabled]="busy()"
+      (click)="cancel()"
+    >
+      {{ cancelLabel() }}
+    </button>
+    <button
+      appButton
+      type="button"
+      [variant]="tone()"
+      [loading]="busy()"
+      [disabled]="busy()"
+      (click)="confirmed.emit()"
+    >
+      {{ confirmLabel() }}
+    </button>
+  </ng-container>
+</app-modal>
