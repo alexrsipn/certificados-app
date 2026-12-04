@@ -1,0 +1,40 @@
+<form
+  class="grid items-end gap-3 px-5 py-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[1fr_1.4fr_1fr_1fr_1fr_auto]"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+>
+  <label class="grid gap-1.5 text-meta font-medium">
+    ID certificado
+    <input class="field-control" formControlName="id" placeholder="CERT-000125" />
+  </label>
+  <label class="grid gap-1.5 text-meta font-medium">
+    Promoción/Subpromoción
+    <input class="field-control" formControlName="promotion" />
+  </label>
+  <label class="grid gap-1.5 text-meta font-medium">
+    Tipo
+    <select class="field-control" formControlName="type">
+      <option value="">Todos los tipos</option>
+      @for (type of typeOptions(); track type) {
+        <option [value]="type">{{ type }}</option>
+      }
+    </select>
+  </label>
+  <label class="grid gap-1.5 text-meta font-medium">
+    Estado
+    <select class="field-control" formControlName="status">
+      <option value="">Todos los estados</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ status }}</option>
+      }
+    </select>
+  </label>
+  <label class="grid gap-1.5 text-meta font-medium">
+    Caducidad hasta
+    <input class="field-control" type="date" formControlName="expiresBefore" />
+  </label>
+  <div class="flex gap-2">
+    <button appButton type="submit">Buscar</button>
+    <button appButton type="button" variant="secondary" (click)="clear()">Limpiar</button>
+  </div>
+</form>

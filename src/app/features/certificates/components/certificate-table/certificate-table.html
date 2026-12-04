@@ -1,0 +1,45 @@
+<table class="min-w-[1040px]">
+  <caption class="sr-only">
+    Certificados
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">ID</th>
+      <th scope="col">Promoción</th>
+      <th scope="col">Subpromoción</th>
+      <th scope="col">Tipo</th>
+      <th scope="col" class="text-right">Folios</th>
+      <th scope="col" class="text-right">Monto total</th>
+      <th scope="col" class="text-right">Disponible</th>
+      <th scope="col">Caducidad</th>
+      <th scope="col">Estado</th>
+      <th scope="col"><span class="sr-only">Acciones</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (item of items(); track item.id) {
+      <tr class="cursor-pointer" (click)="open($event, item)">
+        <td class="font-semibold">{{ item.id }}</td>
+        <td class="whitespace-normal!">{{ item.promotion }}</td>
+        <td class="whitespace-normal!">{{ item.subpromotion }}</td>
+        <td>{{ item.type }}</td>
+        <td class="text-right">{{ item.totalFolios | number }}</td>
+        <!-- TODO(FE-5): 0 decimales en listados de certificados. -->
+        <td class="text-right">{{ item.totalAmount | mxn: 0 }}</td>
+        <td class="text-right">{{ available(item) | mxn: 0 }}</td>
+        <td>{{ item.expiresAt | date: 'dd/MM/yyyy' }}</td>
+        <td>
+          <app-status-badge [tone]="tones[item.status]">{{ item.status }}</app-status-badge>
+        </td>
+        <td>
+          <a
+            class="text-link font-semibold"
+            [routerLink]="['/certificados', item.id]"
+            [attr.aria-label]="'Ver detalle de ' + item.id"
+            >Ver detalle</a
+          >
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

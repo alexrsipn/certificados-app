@@ -8,12 +8,15 @@ import { provideTestAppConfig } from '../config/testing';
 import { SessionStore } from '../auth/session.store';
 import { ADMIN_USER } from '../auth/testing';
 import { Breadcrumb, buildBreadcrumbs } from './breadcrumb';
+import { CertificatesRepository } from '../../features/certificates/data/certificates.repository';
+import { LocalCertificatesRepository } from '../../features/certificates/data/local/local-certificates.repository';
 
 async function crumbsAt(url: string): Promise<Breadcrumb[]> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes),
       provideTestAppConfig(),
+      { provide: CertificatesRepository, useClass: LocalCertificatesRepository },
       { provide: AuthRepository, useValue: { logout: () => of(undefined) } },
     ],
   });

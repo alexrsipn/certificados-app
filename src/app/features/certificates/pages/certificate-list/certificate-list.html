@@ -1,2 +1,61 @@
-<h1 class="text-xl font-semibold">Consultar certificados</h1>
-<p class="mt-2 text-sm text-muted">Pantalla en construcción.</p>
+<app-page-header
+  eyebrow="Gestión Certificados"
+  title="Consultar certificados"
+  subtitle="Consulta y administra tus promociones y folios."
+>
+  <button *hasPermission="createPermission" appButton type="button" (click)="creating.set(true)">
+    + Generar certificado
+  </button>
+</app-page-header>
+
+@if (errorMessage(); as message) {
+  <app-empty-state title="No pudimos cargar los certificados" [message]="message" role="alert">
+    <button appButton type="button" variant="secondary" (click)="page.reload()">Reintentar</button>
+  </app-empty-state>
+}
+
+<app-data-table
+  [class.hidden]="errorMessage()"
+  [loading]="page.isLoading()"
+  [empty]="result()?.total === 0"
+>
+  <app-certificate-filters
+    tableToolbar
+    [value]="query()"
+    [types]="typeOptions()"
+    (search)="search($event)"
+    (cleared)="clear()"
+  />
+
+  @if (result(); as data) {
+    <app-certificate-table [items]="data.items" />
+  }
+
+  <app-empty-state
+    tableEmpty
+    [icon]="filtered() ? 'search' : 'document'"
+    [title]="filtered() ? 'No hay coincidencias' : 'Aún no hay certificados'"
+    [message]="
+      filtered()
+        ? 'Prueba con otra búsqueda o cambia los filtros.'
+        : 'Los certificados registrados aparecerán aquí.'
+    "
+  >
+    @if (filtered()) {
+      <button appButton type="button" variant="secondary" (click)="clear()">Limpiar filtros</button>
+    }
+  </app-empty-state>
+
+  @if (result(); as data) {
+    @if (data.total > 0) {
+      <app-paginator
+        tableFooter
+        itemLabel="certificados"
+        [page]="data.page"
+        [pageSize]="data.pageSize"
+        [total]="data.total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  }
+</app-data-table>

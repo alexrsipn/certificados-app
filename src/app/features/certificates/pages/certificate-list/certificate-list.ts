@@ -1,9 +1,82 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { HasPermissionDirective } from '../../../../core/auth/has-permission.directive';
+import { PERMISSIONS } from '../../../../core/auth/permissions';
+import { PageQuery } from '../../../../core/pagination/page.model';
+import { AppError } from '../../../../shared/models/app-error';
+import { Button } from '../../../../shared/ui/button/button';
+import { DataTable } from '../../../../shared/ui/data-table/data-table';
+import { EmptyState } from '../../../../shared/ui/empty-state/empty-state';
+import { PageHeader } from '../../../../shared/ui/page-header/page-header';
+import { Paginator } from '../../../../shared/ui/paginator/paginator';
+import { toQueryParams } from '../../../../shared/util/query-params';
+import { CertificateFilters } from '../../components/certificate-filters/certificate-filters';
+import { CertificateTable } from '../../components/certificate-table/certificate-table';
+import { CertificatesRepository } from '../../data/certificates.repository';
+import { CertificateFilterValues, hasFilters, readCertificateQuery } from './certificate-query';
 
-/** Marcador. P01, se construye en la Fase 2. */
+/** P01 · Consultar certificados. Filtros y página viven en la URL. */
 @Component({
   selector: 'app-certificate-list',
+  imports: [
+    Button,
+    CertificateFilters,
+    CertificateTable,
+    DataTable,
+    EmptyState,
+    HasPermissionDirective,
+    PageHeader,
+    Paginator,
+  ],
   templateUrl: './certificate-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CertificateList {}
+export class CertificateList {
+  private readonly repository = inject(CertificatesRepository);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly params = toSignal(this.route.queryParamMap, { requireSync: true });
+
+  protected readonly createPermission = PERMISSIONS.certificadosCrear;
+  protected readonly creating = signal(false);
+  protected readonly query = computed(() => readCertificateQuery(this.params()));
+  protected readonly filtered = computed(() => hasFilters(this.query()));
+
+  protected readonly types = rxResource({ stream: () => this.repository.types() });
+  protected readonly page = rxResource({
+    params: () => this.query(),
+    stream: ({ params }) => this.repository.list(params),
+  });
+
+  protected readonly result = computed(() =>
+    this.page.hasValue() ? this.page.value() : undefined,
+  );
+  protected readonly typeOptions = computed(() =>
+    this.types.hasValue() ? this.types.value() : [],
+  );
+  protected readonly errorMessage = computed(() => {
+    const error = this.page.error();
+    if (!error) return null;
+    return error instanceof AppError ? error.message : 'No pudimos cargar los certificados.';
+  });
+
+  protected search(filters: CertificateFilterValues): void {
+    this.navigate({ ...filters, page: 1, pageSize: this.query().pageSize });
+  }
+
+  protected clear(): void {
+    this.navigate({ page: 1, pageSize: this.query().pageSize });
+  }
+
+  protected changePage(page: PageQuery): void {
+    this.navigate({ ...this.query(), ...page });
+  }
+
+  private navigate(query: CertificateFilterValues & PageQuery): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: toQueryParams({ ...query }),
+    });
+  }
+}

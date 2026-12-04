@@ -8,12 +8,15 @@ import { SessionUser } from './core/auth/auth.model';
 import { provideTestAppConfig } from './core/config/testing';
 import { SessionStore } from './core/auth/session.store';
 import { ADMIN_USER, BASIC_USER } from './core/auth/testing';
+import { CertificatesRepository } from './features/certificates/data/certificates.repository';
+import { LocalCertificatesRepository } from './features/certificates/data/local/local-certificates.repository';
 
 async function navigate(url: string, user: SessionUser | null = null): Promise<string> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes),
       provideTestAppConfig(),
+      { provide: CertificatesRepository, useClass: LocalCertificatesRepository },
       { provide: AuthRepository, useValue: { logout: () => of(undefined) } },
     ],
   });
