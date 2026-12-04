@@ -1,0 +1,86 @@
+@if (error()?.field === 'certificate') {
+  <p class="rounded-md border border-line bg-accent-soft/40 px-3 py-2 text-data" role="status">
+    {{ error()?.message }}
+  </p>
+} @else {
+  <form class="grid gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (serverError(); as message) {
+      <p class="rounded-md border border-danger px-3 py-2 text-data text-danger" role="alert">
+        {{ message }}
+      </p>
+    }
+
+    <div class="grid items-start gap-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 content-start gap-1.5">
+        <label class="text-meta font-medium" [for]="id + '-quantity'">Volumen de folios *</label>
+        <input
+          class="field-control"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          step="1"
+          placeholder="Ej. 100"
+          formControlName="quantity"
+          aria-required="true"
+          [id]="id + '-quantity'"
+          [max]="certificate().availableFolios"
+          [attr.aria-invalid]="!!fieldError('quantity')"
+          [attr.aria-describedby]="id + '-quantity-hint ' + id + '-quantity-error'"
+        />
+        <p class="text-meta text-muted" [id]="id + '-quantity-hint'">
+          {{ certificate().availableFolios | number }}
+          {{ certificate().availableFolios === 1 ? 'folio disponible' : 'folios disponibles' }}
+        </p>
+        <p class="text-meta text-danger empty:hidden" [id]="id + '-quantity-error'">
+          {{ fieldError('quantity') }}
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 content-start gap-1.5">
+        <label class="text-meta font-medium" [for]="id + '-amount'">Monto por folio (MXN) *</label>
+        <input
+          class="field-control"
+          type="number"
+          inputmode="decimal"
+          min="0.01"
+          step="0.01"
+          placeholder="0.00"
+          formControlName="amountPerFolio"
+          aria-required="true"
+          [id]="id + '-amount'"
+          [attr.aria-invalid]="!!fieldError('amountPerFolio')"
+          [attr.aria-describedby]="id + '-amount-hint ' + id + '-amount-error'"
+        />
+        <p class="text-meta text-muted" [id]="id + '-amount-hint'" data-amount-hint>
+          @if (maxAmount(); as max) {
+            Máximo por folio con este volumen: {{ max | mxn }}
+          } @else {
+            Saldo del certificado: {{ balance() | mxn }}
+          }
+        </p>
+        <p class="text-meta text-danger empty:hidden" [id]="id + '-amount-error'">
+          {{ fieldError('amountPerFolio') }}
+        </p>
+      </div>
+    </div>
+
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-accent-soft/50 px-4 py-3"
+    >
+      <p class="text-data" aria-live="polite">
+        Monto total del lote
+        <strong class="ml-1 text-base tabular-nums" data-batch-total>{{ total() | mxn }}</strong>
+        <span class="block text-meta text-muted">de {{ balance() | mxn }} disponibles</span>
+      </p>
+      <button
+        appButton
+        type="submit"
+        class="max-sm:w-full"
+        [loading]="busy()"
+        [disabled]="busy() || !!error()"
+      >
+        Procesar
+      </button>
+    </div>
+  </form>
+}

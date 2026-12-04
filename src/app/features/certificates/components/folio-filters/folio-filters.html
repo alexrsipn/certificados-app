@@ -1,0 +1,60 @@
+<div class="px-5 py-3 sm:hidden">
+  <button
+    appButton
+    type="button"
+    variant="secondary"
+    class="w-full"
+    data-filters-toggle
+    aria-controls="folio-filters-form"
+    [attr.aria-expanded]="open()"
+    (click)="open.set(!open())"
+  >
+    Filtros
+    @if (activeCount()) {
+      ({{ activeCount() }})
+    }
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="size-4"
+      [class.rotate-180]="open()"
+    >
+      <path d="m4 6 4 4 4-4" />
+    </svg>
+  </button>
+</div>
+
+<form
+  id="folio-filters-form"
+  [class.max-sm:hidden]="!open()"
+  class="grid grid-cols-1 items-end gap-3 px-5 py-4 sm:grid-cols-3 lg:grid-cols-[1.2fr_1fr_1fr_auto]"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+>
+  <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
+    Folio
+    <input class="field-control" formControlName="code" placeholder="FOL-000125-000001" />
+  </label>
+  <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
+    Estado
+    <select class="field-control select-chevron" formControlName="status">
+      <option value="">Todos</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ status }}</option>
+      }
+    </select>
+  </label>
+  <label class="grid grid-cols-1 gap-1.5 text-meta font-medium">
+    Billing Account
+    <input class="field-control" formControlName="billingAccount" />
+  </label>
+  <div class="flex gap-2 sm:col-span-3 lg:col-span-1">
+    <button appButton type="submit">Buscar</button>
+    <button appButton type="button" variant="secondary" (click)="clear()">Limpiar</button>
+  </div>
+</form>

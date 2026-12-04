@@ -1,2 +1,245 @@
-<h1 class="text-xl font-semibold">Folios del certificado</h1>
-<p class="mt-2 text-sm text-muted">Pantalla en construcción.</p>
+@if (certificate(); as item) {
+  <div class="mb-3 flex max-sm:justify-end">
+    <a
+      class="text-link text-meta font-semibold max-sm:py-2.5"
+      [routerLink]="['/certificados', item.id]"
+    >
+      ← Regresar al detalle
+    </a>
+  </div>
+
+  <app-page-header
+    [title]="'Folios · ' + item.id"
+    [subtitle]="item.promotion + ' · ' + item.subpromotion"
+  >
+    @if (canIssueMore()) {
+      <button appButton type="button" variant="secondary" data-issue-more (click)="openIssue()">
+        Emitir folios adicionales
+      </button>
+    }
+    @if (mode() === 'manage') {
+      <button
+        *hasPermission="permissions.foliosExportar"
+        appButton
+        type="button"
+        data-export
+        [loading]="exporting()"
+        [disabled]="exporting()"
+        (click)="exportExcel()"
+      >
+        Exportar a Excel
+      </button>
+    }
+  </app-page-header>
+
+  <!-- TODO(FE-5): en P04 los montos van con 2 decimales (folios y formularios). -->
+  <div class="grid grid-cols-2 gap-4 lg:grid-cols-4" data-metrics>
+    <app-metric-card
+      label="Folios autorizados"
+      [value]="(item.totalFolios | number) ?? ''"
+      [note]="(item.availableFolios | number) + ' por emitir'"
+    />
+    <app-metric-card
+      label="Folios emitidos"
+      [value]="(issued() | number) ?? ''"
+      [note]="(item.folioCounts.Vigente | number) + ' vigentes'"
+    />
+    <app-metric-card
+      label="Saldo del certificado"
+      [value]="balance() | mxn"
+      [note]="'de ' + (item.totalAmount | mxn) + ' autorizados'"
+    />
+    <app-metric-card
+      label="Caducidad"
+      [value]="(item.expiresAt | date: 'dd/MM/yyyy') ?? ''"
+      [note]="'Certificado ' + item.status"
+    />
+  </div>
+
+  @switch (mode()) {
+    @case ('generate') {
+      <section
+        class="mt-6 rounded-xl border border-line bg-white p-5 shadow-panel"
+        aria-labelledby="generate-title"
+        data-mode="generate"
+      >
+        <p class="text-label text-muted uppercase">Emisión por lote</p>
+        <h2 class="mt-1 text-section-title" id="generate-title">Generar folios</h2>
+        <p class="mt-1 mb-5 text-data text-muted">
+          Este certificado aún no tiene folios. Define el volumen y el monto por folio; al procesar,
+          los folios quedan Vigentes.
+        </p>
+        <app-folio-batch-form
+          [certificate]="item"
+          [busy]="generating()"
+          [serverError]="generateError()"
+          (submitted)="generate($event)"
+        />
+      </section>
+    }
+    @case ('empty') {
+      <app-empty-state
+        class="mt-6"
+        data-mode="empty"
+        title="Aún no hay folios emitidos"
+        message="Cuando se genere un lote para este certificado, sus folios aparecerán aquí."
+      />
+    }
+    @case ('manage') {
+      <div class="mt-6" data-mode="manage">
+        @if (pageError(); as message) {
+          <app-empty-state title="No pudimos cargar los folios" [message]="message" role="alert">
+            <button appButton type="button" variant="secondary" (click)="page.reload()">
+              Reintentar
+            </button>
+          </app-empty-state>
+        }
+
+        <app-data-table
+          [class.hidden]="pageError()"
+          [loading]="page.isLoading()"
+          [empty]="result()?.total === 0"
+        >
+          <div tableToolbar>
+            <app-folio-filters [value]="query()" (search)="search($event)" (cleared)="clear()" />
+            @if (canAdminister()) {
+              <div
+                class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-5 py-3"
+                data-bulk-actions
+              >
+                <p class="text-meta text-muted" aria-live="polite">
+                  <strong class="text-ink tabular-nums">{{ selectedCodes().length }}</strong>
+                  {{ selectedCodes().length === 1 ? 'seleccionado' : 'seleccionados' }}
+                  <span class="max-sm:hidden"> · Solo se pueden marcar folios vigentes.</span>
+                </p>
+                <div class="ml-auto flex gap-2">
+                  <button
+                    appButton
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    data-status-action="Robo / Extravío"
+                    [disabled]="!selectedCodes().length"
+                    (click)="askStatus('Robo / Extravío')"
+                  >
+                    Robo / Extravío
+                  </button>
+                  <button
+                    appButton
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    data-status-action="Caducado"
+                    [disabled]="!selectedCodes().length"
+                    (click)="askStatus('Caducado')"
+                  >
+                    Caducar
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+
+          @if (result(); as data) {
+            <app-folio-table
+              [items]="data.items"
+              [selectable]="canAdminister()"
+              [selection]="selection()"
+              (toggled)="toggle($event)"
+              (toggledAll)="toggleAllOnPage($event)"
+            />
+          }
+
+          <app-empty-state
+            tableEmpty
+            [icon]="filtered() ? 'search' : 'document'"
+            [title]="filtered() ? 'No hay coincidencias' : 'Aún no hay folios'"
+            [message]="
+              filtered()
+                ? 'Prueba con otra búsqueda o cambia los filtros.'
+                : 'Los folios de este certificado aparecerán aquí.'
+            "
+          >
+            @if (filtered()) {
+              <button appButton type="button" variant="secondary" (click)="clear()">
+                Limpiar filtros
+              </button>
+            }
+          </app-empty-state>
+
+          @if (result(); as data) {
+            @if (data.total > 0) {
+              <app-paginator
+                tableFooter
+                itemLabel="folios"
+                [page]="data.page"
+                [pageSize]="data.pageSize"
+                [total]="data.total"
+                (pageChange)="changePage($event)"
+              />
+            }
+          }
+        </app-data-table>
+        <p class="mt-2 text-meta text-muted" *hasPermission="permissions.foliosExportar">
+          La exportación a Excel incluye todos los folios del certificado, no solo esta página.
+        </p>
+      </div>
+    }
+  }
+
+  @if (issuing()) {
+    <app-modal
+      size="md"
+      eyebrow="Emisión por lote"
+      title="Emitir folios adicionales"
+      [subtitle]="item.id + ' · ' + item.promotion"
+      [dismissible]="!generating()"
+      (closed)="closeIssue()"
+    >
+      <app-folio-batch-form
+        [certificate]="item"
+        [busy]="generating()"
+        [serverError]="generateError()"
+        (submitted)="generate($event)"
+      />
+      <ng-container modalFooter>
+        <button
+          appButton
+          type="button"
+          variant="secondary"
+          [disabled]="generating()"
+          (click)="closeIssue()"
+        >
+          Cancelar
+        </button>
+      </ng-container>
+    </app-modal>
+  }
+
+  @if (pendingStatus(); as status) {
+    <app-confirm-dialog
+      [title]="statusActions[status].title"
+      [confirmLabel]="statusActions[status].confirm"
+      [busy]="updating()"
+      (confirmed)="applyStatus()"
+      (cancelled)="cancelStatus()"
+    >
+      {{ confirmation(selectedCodes().length, status) }}
+    </app-confirm-dialog>
+  }
+} @else if (detail.isLoading()) {
+  <p class="py-14 text-center text-meta text-muted" role="status">Cargando…</p>
+} @else if (detailError(); as message) {
+  <app-empty-state title="No pudimos cargar el certificado" [message]="message" role="alert">
+    <button appButton type="button" variant="secondary" (click)="detail.reload()">
+      Reintentar
+    </button>
+  </app-empty-state>
+} @else {
+  <app-empty-state
+    title="No encontramos este certificado"
+    message="El registro puede haberse eliminado o el identificador no es válido."
+  >
+    <a appButton routerLink="/certificados">Volver al listado</a>
+  </app-empty-state>
+}

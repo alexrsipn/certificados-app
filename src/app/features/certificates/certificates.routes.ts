@@ -1,9 +1,13 @@
 import { ResolveFn, Routes } from '@angular/router';
+import { permissionGuard } from '../../core/auth/permission.guard';
+import { PERMISSIONS } from '../../core/auth/permissions';
 import { BreadcrumbData } from '../../core/layout/breadcrumb';
 
 const certificateIdCrumb: BreadcrumbData = (route) => route.paramMap.get('id');
 
 const certificateTitle: ResolveFn<string> = (route) => `Certificado ${route.paramMap.get('id')}`;
+
+const foliosTitle: ResolveFn<string> = (route) => `Folios ${route.paramMap.get('id')}`;
 
 /**
  * Rutas de `/certificados` (P01, P03, P04). P02 es un modal sobre P01, sin ruta propia.
@@ -34,7 +38,8 @@ export const CERTIFICATES_ROUTES: Routes = [
           },
           {
             path: 'folios',
-            title: 'Folios del certificado',
+            title: foliosTitle,
+            canMatch: [permissionGuard(PERMISSIONS.foliosConsultar)],
             data: { breadcrumb: 'Folios' },
             loadComponent: () =>
               import('./pages/folio-management/folio-management').then((m) => m.FolioManagement),
