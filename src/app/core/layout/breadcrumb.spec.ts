@@ -4,6 +4,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { routes } from '../../app.routes';
 import { AuthRepository } from '../auth/auth.repository';
+import { provideTestAppConfig } from '../config/testing';
 import { SessionStore } from '../auth/session.store';
 import { ADMIN_USER } from '../auth/testing';
 import { Breadcrumb, buildBreadcrumbs } from './breadcrumb';
@@ -12,6 +13,7 @@ async function crumbsAt(url: string): Promise<Breadcrumb[]> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes),
+      provideTestAppConfig(),
       { provide: AuthRepository, useValue: { logout: () => of(undefined) } },
     ],
   });

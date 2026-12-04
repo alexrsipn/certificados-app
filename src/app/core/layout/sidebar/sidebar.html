@@ -1,0 +1,97 @@
+<!--
+  Al abrir, solo se anima el desplazamiento: `visible` aplica de inmediato y el foco puede entrar.
+  Al cerrar, `visibility` espera a que termine la animación.
+-->
+<aside
+  id="app-sidebar"
+  aria-label="Menú lateral"
+  class="invisible fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-accent px-4 pt-6 pb-4 text-accent-soft shadow-[8px_0_28px_rgba(0,0,0,0.06)] transition-[translate,visibility] duration-200 ease-out motion-reduce:transition-none data-open:visible data-open:transition-[translate] data-open:translate-x-0 lg:visible lg:translate-x-0"
+  [attr.data-open]="open() ? '' : null"
+>
+  <!-- TODO(FE-11): logo y nombre comercial cuando se reciban los recursos. -->
+  <a
+    routerLink="/certificados"
+    class="flex min-h-10 items-center rounded-md px-2.5 text-xs font-bold tracking-tight text-accent-soft"
+    (click)="navigated.emit()"
+  >
+    GESTIÓN CERTIFICADOS
+  </a>
+
+  <div class="mx-1 my-6 h-px bg-white/10"></div>
+
+  <nav #nav aria-label="Menú principal" class="grid gap-6">
+    @for (section of sections(); track section.label) {
+      <div>
+        <p class="mx-2.5 mb-2 text-[10px] font-bold tracking-widest text-white/65 uppercase">
+          {{ section.label }}
+        </p>
+        <ul class="grid gap-1">
+          @for (item of section.items; track item.path) {
+            <li>
+              <a
+                class="group relative flex min-h-10 items-center gap-3 rounded-md border border-transparent px-3 text-xs font-medium text-white/80 transition-colors hover:bg-white/5 hover:text-white aria-[current=page]:border-white/10 aria-[current=page]:bg-white/10 aria-[current=page]:text-white"
+                [routerLink]="item.path"
+                routerLinkActive
+                ariaCurrentWhenActive="page"
+                (click)="navigated.emit()"
+              >
+                <span
+                  aria-hidden="true"
+                  class="absolute -left-px hidden h-6 w-[3px] rounded-r bg-ochre group-aria-[current=page]:block"
+                ></span>
+                @switch (item.icon) {
+                  @case ('certificates') {
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="size-4 shrink-0 text-white/60 group-aria-[current=page]:text-ochre"
+                    >
+                      <path d="M7 3h7l4 4v14H7z" />
+                      <path d="M14 3v4h4M10 12h5M10 16h5" />
+                    </svg>
+                  }
+                  @case ('users') {
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="size-4 shrink-0 text-white/60 group-aria-[current=page]:text-ochre"
+                    >
+                      <circle cx="9" cy="8" r="3" />
+                      <path d="M3.5 19c.5-3 2.5-4.5 5.5-4.5s5 1.5 5.5 4.5" />
+                      <path d="M15.5 5.5a3 3 0 0 1 0 5.5M17.5 14.5c1.7.5 2.7 2 3 4.5" />
+                    </svg>
+                  }
+                }
+                <span>{{ item.label }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </nav>
+
+  @if (user(); as current) {
+    <div class="mt-auto flex items-center gap-2.5 border-t border-white/10 px-2 pt-3">
+      <span
+        aria-hidden="true"
+        class="grid size-8 shrink-0 place-items-center rounded-full bg-white/15 text-[11px] font-bold"
+        >{{ userInitials() }}</span
+      >
+      <span class="min-w-0">
+        <strong class="block truncate text-xs">{{ current.name }}</strong>
+        <small class="mt-0.5 block text-[10px] text-white/65">{{ current.role }}</small>
+      </span>
+    </div>
+  }
+</aside>

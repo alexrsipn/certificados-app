@@ -1,29 +1,54 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { AuthService } from '../../auth/auth.service';
-import { SessionStore } from '../../auth/session.store';
-import { NAV_SECTIONS, visibleNavSections } from '../navigation';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+import { Sidebar } from '../sidebar/sidebar';
+import { Topbar } from '../topbar/topbar';
 
 /**
- * Marcador del layout autenticado: menú por permisos, usuario y "Salir" sin diseño.
- * Se reemplaza por shell + sidebar + topbar en la subtarea de layout de la Fase 1.
+ * Layout autenticado: sidebar, topbar y contenido. Controla el menú móvil (< `lg`):
+ * se abre con el botón del topbar y se cierra con Esc, el fondo, al elegir una opción o
+ * al terminar una navegación.
  */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, Sidebar, Topbar],
   templateUrl: './shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'closeOnEscape()' },
 })
 export class Shell {
-  private readonly session = inject(SessionStore);
-  private readonly auth = inject(AuthService);
+  private readonly menuButton = viewChild.required<ElementRef<HTMLButtonElement>>('menuButton');
 
-  protected readonly user = this.session.user;
-  protected readonly sections = computed(() =>
-    visibleNavSections(NAV_SECTIONS, (permission) => this.session.can(permission)),
-  );
+  protected readonly navOpen = signal(false);
 
-  protected logout(): void {
-    this.auth.logout().subscribe();
+  constructor() {
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.closeNav());
+  }
+
+  protected toggleNav(): void {
+    this.navOpen.update((open) => !open);
+  }
+
+  protected closeNav(): void {
+    this.navOpen.set(false);
+  }
+
+  protected closeOnEscape(): void {
+    if (!this.navOpen()) return;
+    this.closeNav();
+    this.menuButton().nativeElement.focus();
   }
 }

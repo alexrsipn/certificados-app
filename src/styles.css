@@ -1,12 +1,15 @@
 @import 'tailwindcss';
 
 @theme {
+  --font-sans: Arial, Helvetica, sans-serif;
+
   --color-ink: #252525;
   --color-muted: #737373;
   --color-line: #e2e2e0;
   --color-accent: #202020;
   --color-accent-soft: #eeeeec;
   --color-ochre: #d8ae32;
+  --color-ochre-ink: #876329;
   --color-danger: #a64c43;
 }
 

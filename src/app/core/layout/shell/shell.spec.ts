@@ -1,33 +1,97 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
-import { AuthRepository } from '../../auth/auth.repository';
-import { SessionUser } from '../../auth/auth.model';
+import { AuthService } from '../../auth/auth.service';
 import { SessionStore } from '../../auth/session.store';
-import { ADMIN_USER, BASIC_USER } from '../../auth/testing';
+import { ADMIN_USER } from '../../auth/testing';
+import { provideTestAppConfig } from '../../config/testing';
 import { Shell } from './shell';
 
-async function menuFor(user: SessionUser): Promise<string[]> {
+@Component({ template: '<p>Página</p>' })
+class Page {}
+
+async function render() {
   TestBed.configureTestingModule({
-    imports: [Shell],
     providers: [
-      provideRouter([]),
-      { provide: AuthRepository, useValue: { logout: () => of(undefined) } },
+      provideRouter([
+        {
+          path: '',
+          component: Shell,
+          children: [
+            { path: 'uno', component: Page },
+            { path: 'dos', component: Page },
+          ],
+        },
+      ]),
+      provideTestAppConfig(),
+      { provide: AuthService, useValue: { logout: () => of(undefined) } },
     ],
   });
-  TestBed.inject(SessionStore).set(user);
-  const fixture = TestBed.createComponent(Shell);
-  await fixture.whenStable();
-  const links = (fixture.nativeElement as HTMLElement).querySelectorAll('nav a');
-  return Array.from(links, (link) => link.textContent?.trim() ?? '');
+  TestBed.inject(SessionStore).set(ADMIN_USER);
+  const harness = await RouterTestingHarness.create();
+  await harness.navigateByUrl('/uno');
+  const element = harness.routeNativeElement as HTMLElement;
+  const menuButton = element.querySelector<HTMLButtonElement>('[aria-controls="app-sidebar"]')!;
+  const aside = element.querySelector('aside')!;
+  const open = async () => {
+    menuButton.click();
+    await harness.fixture.whenStable();
+  };
+  return { harness, element, menuButton, aside, open };
 }
 
-describe('Shell (marcador)', () => {
-  it('shows both menu options to ADMIN', async () => {
-    expect(await menuFor(ADMIN_USER)).toEqual(['Consultar certificados', 'Consultar usuarios']);
+describe('Shell', () => {
+  it('renders the page inside the layout', async () => {
+    const { element } = await render();
+
+    expect(element.querySelector('main')?.textContent).toContain('Página');
   });
 
-  it('shows only certificates to USUARIO', async () => {
-    expect(await menuFor(BASIC_USER)).toEqual(['Consultar certificados']);
+  it('opens and closes the mobile menu with its button', async () => {
+    const { menuButton, aside, open } = await render();
+    expect(menuButton.getAttribute('aria-expanded')).toBe('false');
+    expect(menuButton.getAttribute('aria-label')).toBe('Abrir menú');
+
+    await open();
+    expect(menuButton.getAttribute('aria-expanded')).toBe('true');
+    expect(menuButton.getAttribute('aria-label')).toBe('Cerrar menú');
+    expect(aside.hasAttribute('data-open')).toBe(true);
+
+    await open();
+    expect(aside.hasAttribute('data-open')).toBe(false);
+  });
+
+  it('closes with Escape and gives the focus back to the menu button', async () => {
+    const { harness, menuButton, aside, open } = await render();
+    await open();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await harness.fixture.whenStable();
+
+    expect(aside.hasAttribute('data-open')).toBe(false);
+    expect(document.activeElement).toBe(menuButton);
+  });
+
+  it('closes with the backdrop', async () => {
+    const { harness, element, aside, open } = await render();
+    await open();
+
+    element.querySelector<HTMLButtonElement>('button.fixed[aria-label="Cerrar menú"]')!.click();
+    await harness.fixture.whenStable();
+
+    expect(aside.hasAttribute('data-open')).toBe(false);
+    expect(element.querySelector('button.fixed')).toBeNull();
+  });
+
+  it('closes after a navigation', async () => {
+    const { harness, aside, open } = await render();
+    await open();
+
+    await TestBed.inject(Router).navigateByUrl('/dos');
+    await harness.fixture.whenStable();
+
+    expect(aside.hasAttribute('data-open')).toBe(false);
   });
 });

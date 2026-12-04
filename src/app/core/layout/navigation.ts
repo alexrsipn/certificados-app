@@ -1,7 +1,11 @@
 import { PERMISSIONS, Permission } from '../auth/permissions';
 
+/** Ícono del sidebar; los SVG viven en la plantilla del sidebar. */
+export type NavIcon = 'certificates' | 'users';
+
 export interface NavItem {
   readonly label: string;
+  readonly icon: NavIcon;
   readonly path: string;
   readonly permission: Permission;
 }
@@ -19,6 +23,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     items: [
       {
         label: 'Consultar certificados',
+        icon: 'certificates',
         path: '/certificados',
         permission: PERMISSIONS.certificadosConsultar,
       },
@@ -27,7 +32,12 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   {
     label: 'Gestión Usuarios',
     items: [
-      { label: 'Consultar usuarios', path: '/usuarios', permission: PERMISSIONS.usuariosConsultar },
+      {
+        label: 'Consultar usuarios',
+        icon: 'users',
+        path: '/usuarios',
+        permission: PERMISSIONS.usuariosConsultar,
+      },
     ],
   },
 ];

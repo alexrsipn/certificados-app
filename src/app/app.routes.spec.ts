@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { routes } from './app.routes';
 import { AuthRepository } from './core/auth/auth.repository';
 import { SessionUser } from './core/auth/auth.model';
+import { provideTestAppConfig } from './core/config/testing';
 import { SessionStore } from './core/auth/session.store';
 import { ADMIN_USER, BASIC_USER } from './core/auth/testing';
 
@@ -12,6 +13,7 @@ async function navigate(url: string, user: SessionUser | null = null): Promise<s
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes),
+      provideTestAppConfig(),
       { provide: AuthRepository, useValue: { logout: () => of(undefined) } },
     ],
   });
