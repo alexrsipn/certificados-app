@@ -94,10 +94,13 @@
             [attr.aria-invalid]="!!fieldError('quantity')"
             [attr.aria-describedby]="id + '-quantity-hint ' + id + '-quantity-error'"
           />
-          <p class="text-meta text-muted" [id]="id + '-quantity-hint'">
-            {{ certificate().availableFolios | number }}
-            {{ certificate().availableFolios === 1 ? 'folio disponible' : 'folios disponibles' }}
-          </p>
+          <!-- Con el error de cantidad a la vista, la ayuda repetiría el mismo dato. -->
+          @if (!fieldError('quantity')) {
+            <p class="text-meta text-muted" [id]="id + '-quantity-hint'" data-quantity-hint>
+              {{ certificate().availableFolios | number }}
+              {{ certificate().availableFolios === 1 ? 'folio disponible' : 'folios disponibles' }}
+            </p>
+          }
           <p class="text-meta text-danger empty:hidden" [id]="id + '-quantity-error'">
             {{ fieldError('quantity') }}
           </p>

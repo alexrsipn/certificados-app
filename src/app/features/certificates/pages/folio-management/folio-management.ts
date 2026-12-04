@@ -43,6 +43,8 @@ import { effectiveSelection, toggleAll, toggleCode } from './folio-selection';
 /** `generate`: sin folios y con permiso; `manage`: con folios; `empty`: sin folios, solo consulta. */
 export type FolioMode = 'generate' | 'manage' | 'empty';
 
+const CONFIRM_LIST_LIMIT = 5;
+
 /** Textos de cada acción masiva. TODO(FE-8): por confirmar con producto. */
 const STATUS_ACTIONS: Readonly<
   Record<FolioStatusChange, { readonly title: string; readonly confirm: string }>
@@ -177,6 +179,8 @@ export class FolioManagement {
   protected readonly exporting = signal(false);
   protected readonly statusActions = STATUS_ACTIONS;
   protected readonly confirmation = folioStatusConfirmation;
+  /** Hasta cuántos folios se listan en la confirmación; con más, basta el conteo. */
+  protected readonly confirmListLimit = CONFIRM_LIST_LIMIT;
 
   constructor() {
     // Una página fuera de rango (por ejemplo, tras caducar los últimos folios filtrados) lleva a la última.

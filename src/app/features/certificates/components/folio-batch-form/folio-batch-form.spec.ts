@@ -73,6 +73,8 @@ describe('FolioBatchForm', () => {
     await type('Volumen', '6');
 
     expect(text()).toContain('Solo quedan 5 folios disponibles.');
+    // La ayuda "5 folios disponibles" se oculta para no repetir el dato (F9).
+    expect(text().match(/5 folios disponibles/g)).toHaveLength(1);
     expect(button().disabled).toBe(true);
   });
 

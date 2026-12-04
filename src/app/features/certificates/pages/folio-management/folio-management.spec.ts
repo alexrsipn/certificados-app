@@ -92,6 +92,9 @@ describe('FolioManagement (P04)', () => {
     const { element, query, stable, rows, text } = await render('/certificados/CERT-000126/folios');
     expect(query('[data-mode="generate"]')).not.toBeNull();
     expect(query('[data-export]')).toBeNull();
+    expect(query('[data-metrics]')!.textContent!.replace(/\s+/g, ' ')).toContain(
+      'Folios emitidos 0 Aún sin emitir',
+    );
 
     const [quantity, amount] = Array.from(element.querySelectorAll<HTMLInputElement>('form input'));
     quantity.value = '3';
@@ -147,6 +150,11 @@ describe('FolioManagement (P04)', () => {
     expect(query('app-confirm-dialog')?.textContent).toContain(
       '¿Marcar 2 folios como "Caducado"? Esta acción no se puede deshacer.',
     );
+    const listed = Array.from(
+      element.querySelectorAll('app-confirm-dialog [data-confirm-codes] li'),
+      (node) => node.textContent?.trim(),
+    );
+    expect(listed).toEqual(['FOL-000125-000001', 'FOL-000125-000002']);
     let all = await firstValueFrom(repository.listAllFolios('CERT-000125'));
     expect(all[0].status).toBe('Vigente');
 
@@ -162,6 +170,18 @@ describe('FolioManagement (P04)', () => {
     expect(TestBed.inject(ToastService).toasts()[0].message).toBe(
       '2 folios marcados como "Caducado".',
     );
+  });
+
+  it('shows only the count in the confirmation for more than 5 folios (F11)', async () => {
+    const { query, stable, click } = await render('/certificados/CERT-000125/folios');
+    const all = query<HTMLInputElement>('[data-select-all]')!;
+    all.checked = true;
+    all.dispatchEvent(new Event('change'));
+    await stable();
+    await click(query('[data-status-action="Robo / Extravío"]'));
+
+    expect(query('app-confirm-dialog')?.textContent).toContain('¿Marcar 10 folios como');
+    expect(query('[data-confirm-codes]')).toBeNull();
   });
 
   it('does nothing when the confirmation is cancelled', async () => {

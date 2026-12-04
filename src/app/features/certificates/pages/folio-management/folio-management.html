@@ -42,7 +42,7 @@
     <app-metric-card
       label="Folios emitidos"
       [value]="(issued() | number) ?? ''"
-      [note]="(item.folioCounts.Vigente | number) + ' vigentes'"
+      [note]="issued() ? (item.folioCounts.Vigente | number) + ' vigentes' : 'Aún sin emitir'"
     />
     <app-metric-card
       label="Saldo del certificado"
@@ -259,6 +259,13 @@
       (cancelled)="cancelStatus()"
     >
       {{ confirmation(selectedCodes().length, status) }}
+      @if (selectedCodes().length <= confirmListLimit) {
+        <ul class="mt-3 grid gap-1 text-data font-semibold tabular-nums" data-confirm-codes>
+          @for (code of selectedCodes(); track code) {
+            <li>{{ code }}</li>
+          }
+        </ul>
+      }
     </app-confirm-dialog>
   }
 } @else if (detail.isLoading()) {
