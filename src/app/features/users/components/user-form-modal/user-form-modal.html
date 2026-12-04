@@ -1,0 +1,132 @@
+<app-modal
+  [eyebrow]="user() ? 'Actualizar registro' : 'Nuevo registro'"
+  [title]="user() ? 'Modificar usuario' : 'Nuevo usuario'"
+  [subtitle]="
+    user() ? 'Actualiza los datos de la cuenta.' : 'Completa los datos básicos de la cuenta.'
+  "
+  [dismissible]="!saving()"
+  (closed)="close()"
+>
+  @if (serverError(); as error) {
+    <div
+      #alert
+      tabindex="-1"
+      class="mb-4 rounded-md border border-danger px-3 py-2 text-data text-danger"
+      role="alert"
+    >
+      <p>{{ error.message }}</p>
+      @if (error.info.details?.length) {
+        <ul class="mt-1 list-disc pl-5">
+          @for (detail of error.info.details; track $index) {
+            <li>{{ detail }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+
+  <form
+    id="user-form"
+    class="grid grid-cols-1 gap-4"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    novalidate
+  >
+    <p class="text-meta text-muted" id="user-required-help">* Campo obligatorio.</p>
+    <div class="grid grid-cols-1 gap-1.5">
+      <label class="text-meta font-medium" for="user-name">Nombre completo *</label>
+      <input
+        class="field-control"
+        id="user-name"
+        formControlName="name"
+        maxlength="120"
+        placeholder="Nombre y apellidos"
+        autocomplete="off"
+        aria-required="true"
+        [attr.aria-invalid]="invalid('name')"
+        [attr.aria-describedby]="invalid('name') ? 'user-name-error' : null"
+      />
+      @if (invalid('name')) {
+        <p class="text-meta text-danger" id="user-name-error">Escribe el nombre del usuario.</p>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 gap-1.5">
+      <label class="text-meta font-medium" for="user-email">
+        Correo electrónico{{ user() ? '' : ' *' }}
+      </label>
+      <!-- Deshabilitado por el formulario en la modificación; `readonly` da el aspecto. -->
+      <input
+        class="field-control"
+        id="user-email"
+        type="email"
+        formControlName="email"
+        maxlength="160"
+        placeholder="nombre@empresa.com"
+        autocomplete="off"
+        [readonly]="!!user()"
+        [attr.aria-required]="!user()"
+        [attr.aria-invalid]="invalid('email')"
+        [attr.aria-describedby]="invalid('email') ? 'user-email-error' : 'user-email-help'"
+      />
+      <p class="text-meta text-muted" id="user-email-help">
+        {{ user() ? 'El correo no se puede modificar.' : 'Será su identificador de acceso.' }}
+      </p>
+      @if (invalid('email')) {
+        <p class="text-meta text-danger" id="user-email-error">Escribe un correo válido.</p>
+      }
+    </div>
+
+    <fieldset class="grid grid-cols-1 gap-1.5">
+      <legend class="mb-1.5 text-meta font-medium">Rol *</legend>
+      <div class="grid grid-cols-2 gap-1 rounded-md border border-line p-1">
+        @for (role of roles; track role) {
+          <label
+            class="grid min-h-8 cursor-pointer place-items-center rounded text-data font-semibold has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-brand-magenta"
+          >
+            <input type="radio" class="sr-only" formControlName="role" [value]="role" />
+            {{ role }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <div class="grid grid-cols-1 gap-1.5">
+      <label class="text-meta font-medium" for="user-status">Estatus</label>
+      <select class="field-control select-chevron" id="user-status" formControlName="status">
+        @for (status of statuses; track status) {
+          <option [value]="status">{{ status }}</option>
+        }
+      </select>
+    </div>
+
+    @if (user(); as current) {
+      <p class="text-meta text-muted" data-audit>
+        Alta: {{ current.createdAt | date: 'dd/MM/yyyy' }} · Última modificación:
+        {{ current.updatedAt | date: 'dd/MM/yyyy' }} por {{ current.updatedBy }}
+      </p>
+    }
+  </form>
+
+  <button
+    modalFooter
+    appButton
+    type="button"
+    variant="secondary"
+    [disabled]="saving()"
+    (click)="close()"
+  >
+    Cancelar
+  </button>
+  <button
+    modalFooter
+    appButton
+    type="submit"
+    form="user-form"
+    aria-describedby="user-required-help"
+    [loading]="saving()"
+    [disabled]="saving() || form.invalid"
+  >
+    {{ user() ? 'Guardar cambios' : 'Registrar usuario' }}
+  </button>
+</app-modal>

@@ -1,2 +1,62 @@
-<h1 class="text-xl font-semibold">Consultar usuarios</h1>
-<p class="mt-2 text-sm text-muted">Pantalla en construcción.</p>
+<app-page-header
+  title="Consultar usuarios"
+  subtitle="Registra y consulta las cuentas con acceso al sistema."
+>
+  <button *hasPermission="createPermission" appButton type="button" (click)="editing.set('new')">
+    + Nuevo usuario
+  </button>
+</app-page-header>
+
+@if (errorMessage(); as message) {
+  <app-empty-state title="No pudimos cargar los usuarios" [message]="message" role="alert">
+    <button appButton type="button" variant="secondary" (click)="page.reload()">Reintentar</button>
+  </app-empty-state>
+}
+
+<app-data-table
+  [class.hidden]="errorMessage()"
+  [loading]="page.isLoading()"
+  [empty]="result()?.total === 0"
+>
+  <app-user-filters tableToolbar [value]="query()" (search)="search($event)" (cleared)="clear()" />
+
+  @if (result(); as data) {
+    <app-user-table [items]="data.items" (edit)="editing.set($event)" />
+  }
+
+  <app-empty-state
+    tableEmpty
+    [icon]="filtered() ? 'search' : 'users'"
+    [title]="filtered() ? 'No encontramos usuarios' : 'Aún no hay usuarios'"
+    [message]="
+      filtered()
+        ? 'Prueba con otro nombre o correo, o limpia los filtros.'
+        : 'Las cuentas registradas aparecerán aquí.'
+    "
+  >
+    @if (filtered()) {
+      <button appButton type="button" variant="secondary" (click)="clear()">Limpiar filtros</button>
+    }
+  </app-empty-state>
+
+  @if (result(); as data) {
+    @if (data.total > 0) {
+      <app-paginator
+        tableFooter
+        itemLabel="usuarios"
+        [page]="data.page"
+        [pageSize]="data.pageSize"
+        [total]="data.total"
+        (pageChange)="changePage($event)"
+      />
+    }
+  }
+</app-data-table>
+
+@if (editing()) {
+  <app-user-form-modal
+    [user]="editingUser()"
+    (closed)="editing.set(null)"
+    (saved)="onSaved($event)"
+  />
+}

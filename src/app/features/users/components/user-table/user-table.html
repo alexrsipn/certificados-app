@@ -1,0 +1,58 @@
+<table class="min-w-[760px]">
+  <caption class="sr-only">
+    Usuarios
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Nombre</th>
+      <th scope="col">Correo</th>
+      <th scope="col">Rol</th>
+      <th scope="col">Estatus</th>
+      <th scope="col">Última modificación</th>
+      @if (canEdit) {
+        <th scope="col"><span class="sr-only">Acciones</span></th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (user of items(); track user.id) {
+      <tr>
+        <td class="font-semibold whitespace-normal!">
+          @if (canEdit) {
+            <button
+              type="button"
+              data-name
+              class="text-left text-link underline decoration-muted/40"
+              (click)="edit.emit(user)"
+            >
+              {{ user.name }}
+            </button>
+          } @else {
+            {{ user.name }}
+          }
+        </td>
+        <td>{{ user.email }}</td>
+        <td>
+          <app-status-badge [tone]="roleTones[user.role]">{{ user.role }}</app-status-badge>
+        </td>
+        <td>
+          <app-status-badge [tone]="statusTones[user.status]">{{ user.status }}</app-status-badge>
+        </td>
+        <td class="tabular-nums">{{ user.updatedAt | date: 'dd/MM/yyyy' }}</td>
+        @if (canEdit) {
+          <td class="text-right">
+            <button
+              type="button"
+              data-edit
+              class="min-h-8 text-link font-semibold"
+              [attr.aria-label]="'Modificar a ' + user.name"
+              (click)="edit.emit(user)"
+            >
+              Modificar
+            </button>
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>
