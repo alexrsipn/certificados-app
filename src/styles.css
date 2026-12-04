@@ -11,6 +11,8 @@
   --color-ochre: #d8ae32;
   --color-ochre-ink: #876329;
   --color-danger: #a64c43;
+
+  --shadow-panel: 0 12px 36px rgb(0 0 0 / 0.045);
 }
 
 @layer base {

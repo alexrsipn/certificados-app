@@ -1,0 +1,11 @@
+<div
+  class="h-full min-h-[93px] rounded-xl border border-line bg-white px-4 py-3.5 shadow-panel sm:px-[19px] sm:py-[17px]"
+>
+  <p class="text-[10px] text-muted">{{ label() }}</p>
+  <p class="mt-2.5 text-[19px] font-medium tracking-[-0.06em] text-ink sm:text-[22px]">
+    {{ value() }}
+  </p>
+  @if (note()) {
+    <p class="mt-1 text-[10px] text-muted">{{ note() }}</p>
+  }
+</div>

@@ -1,0 +1,37 @@
+<div class="px-5 py-14 text-center text-muted">
+  <div
+    aria-hidden="true"
+    class="mx-auto mb-3.5 grid size-11 place-items-center rounded-[13px] border border-line bg-accent-soft/40 text-accent"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      class="size-5"
+    >
+      @switch (icon()) {
+        @case ('search') {
+          <circle cx="11" cy="11" r="6" />
+          <path d="m20 20-4.5-4.5" />
+        }
+        @case ('users') {
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3.5 19c.5-3 2.5-4.5 5.5-4.5s5 1.5 5.5 4.5" />
+          <path d="M15.5 5.5a3 3 0 0 1 0 5.5M17.5 14.5c1.7.5 2.7 2 3 4.5" />
+        }
+        @default {
+          <path d="M7 3h7l4 4v14H7z" />
+          <path d="M14 3v4h4M10 13h5" />
+        }
+      }
+    </svg>
+  </div>
+  <h2 class="mb-1 text-sm font-bold text-ink">{{ title() }}</h2>
+  @if (message()) {
+    <p class="text-xs">{{ message() }}</p>
+  }
+  <div class="mt-4 flex flex-wrap justify-center gap-2 empty:hidden"><ng-content /></div>
+</div>
