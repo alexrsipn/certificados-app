@@ -11,7 +11,7 @@ const BASE =
 
 const TONES: Record<BadgeTone, { badge: string; dot: string }> = {
   neutral: { badge: 'border-transparent bg-accent-soft text-ink', dot: 'bg-ink' },
-  muted: { badge: 'border-transparent bg-accent-soft/50 text-muted', dot: 'bg-muted/60' },
+  muted: { badge: 'border-transparent bg-accent-soft/50 text-ink/70', dot: 'bg-muted/60' },
   warning: { badge: 'border-transparent bg-ochre/15 text-ochre-ink', dot: 'bg-ochre' },
   danger: { badge: 'border-transparent bg-danger/10 text-danger', dot: 'bg-danger' },
   outline: { badge: 'border-line bg-white text-ink', dot: 'border border-ink bg-transparent' },
