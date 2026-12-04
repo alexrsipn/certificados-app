@@ -85,6 +85,45 @@ describe('Shell', () => {
     expect(element.querySelector('button.fixed')).toBeNull();
   });
 
+  it('leaves only the menu reachable and locks the scroll while it is open', async () => {
+    const { harness, element, aside, open } = await render();
+    const content = element.querySelector('main')!.parentElement!;
+    expect(content.hasAttribute('inert')).toBe(false);
+
+    await open();
+    expect(content.hasAttribute('inert')).toBe(true);
+    expect(aside.closest('[inert]')).toBeNull();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await harness.fixture.whenStable();
+    expect(content.hasAttribute('inert')).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('skips to the content without navigating', async () => {
+    const { element } = await render();
+
+    element.querySelector<HTMLAnchorElement>('a[href="#contenido"]')!.click();
+
+    expect(document.activeElement).toBe(element.querySelector('main'));
+    expect(TestBed.inject(Router).url).toBe('/uno');
+  });
+
+  it('focuses the content on a route change but not on a query change', async () => {
+    const { harness, element, menuButton } = await render();
+    const router = TestBed.inject(Router);
+
+    menuButton.focus();
+    await router.navigateByUrl('/uno?page=2');
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(menuButton);
+
+    await router.navigateByUrl('/dos');
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(element.querySelector('main'));
+  });
+
   it('closes after a navigation', async () => {
     const { harness, aside, open } = await render();
     await open();

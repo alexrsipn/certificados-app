@@ -1,15 +1,25 @@
+<a
+  href="#contenido"
+  class="sr-only z-50 rounded-md bg-white px-3.5 py-2 text-data font-semibold text-ink shadow-panel focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+  [attr.inert]="navOpen() ? '' : null"
+  (click)="skipToContent($event)"
+>
+  Saltar al contenido
+</a>
+
 <app-sidebar [open]="navOpen()" (navigated)="closeNav()" />
 
 @if (navOpen()) {
   <button
     type="button"
+    tabindex="-1"
     aria-label="Cerrar menú"
     class="fixed inset-0 z-30 bg-black/40 lg:hidden"
     (click)="closeNav()"
   ></button>
 }
 
-<div class="flex min-h-dvh flex-col lg:pl-64">
+<div class="flex min-h-dvh flex-col lg:pl-64" [attr.inert]="navOpen() ? '' : null">
   <app-topbar>
     <button
       #menuButton
@@ -35,7 +45,12 @@
     </button>
   </app-topbar>
 
-  <main class="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 sm:px-6 sm:py-8">
+  <main
+    #main
+    id="contenido"
+    tabindex="-1"
+    class="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
+  >
     <router-outlet />
   </main>
 </div>
