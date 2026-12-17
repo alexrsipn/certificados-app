@@ -20,7 +20,6 @@ import { apiInterceptor } from './core/http/api.interceptor';
 import { CertificatesRepository } from './features/certificates/data/certificates.repository';
 import { LocalCertificatesRepository } from './features/certificates/data/local/local-certificates.repository';
 import { LocalUsersRepository } from './features/users/data/local/local-users.repository';
-import { USERS_SEED } from './features/users/data/local/users.seed';
 import { UsersRepository } from './features/users/data/users.repository';
 
 registerLocaleData(localeEsMx);
@@ -40,6 +39,12 @@ export const appConfig: ApplicationConfig = {
     { provide: UsersRepository, useClass: LocalUsersRepository },
     // TODO(Fase 5): `ApiAuthRepository` según `useLocalData`.
     { provide: AuthRepository, useClass: LocalAuthRepository },
-    { provide: LOCAL_AUTH_ACCOUNTS, useValue: USERS_SEED },
+    {
+      provide: LOCAL_AUTH_ACCOUNTS,
+      useFactory: () => {
+        const users = inject(UsersRepository) as LocalUsersRepository;
+        return () => users.snapshot();
+      },
+    },
   ],
 };

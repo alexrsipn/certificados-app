@@ -10,6 +10,8 @@ import { provideTestAppConfig } from './core/config/testing';
 import { SessionStore } from './core/auth/session.store';
 import { ADMIN_USER, BASIC_USER } from './core/auth/testing';
 import { CertificatesRepository } from './features/certificates/data/certificates.repository';
+import { LocalUsersRepository } from './features/users/data/local/local-users.repository';
+import { UsersRepository } from './features/users/data/users.repository';
 import { LocalCertificatesRepository } from './features/certificates/data/local/local-certificates.repository';
 
 async function navigate(url: string, user: SessionUser | null = null): Promise<string> {
@@ -18,6 +20,7 @@ async function navigate(url: string, user: SessionUser | null = null): Promise<s
       provideRouter(routes),
       provideTestAppConfig(),
       { provide: CertificatesRepository, useClass: LocalCertificatesRepository },
+      { provide: UsersRepository, useClass: LocalUsersRepository },
       { provide: AuthRepository, useValue: { logout: () => of(undefined) } },
     ],
   });

@@ -1,0 +1,74 @@
+<table class="w-full sm:min-w-[760px]">
+  <caption class="sr-only">
+    Usuarios
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col">Nombre</th>
+      <th scope="col" class="max-sm:hidden">Correo</th>
+      <th scope="col" class="max-sm:hidden">Rol</th>
+      <th scope="col" class="max-sm:hidden">Estatus</th>
+      <th scope="col" class="max-sm:hidden">Última modificación</th>
+      @if (canEdit) {
+        <th scope="col"><span class="sr-only">Acciones</span></th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (user of items(); track user.id) {
+      <tr>
+        <td class="font-semibold whitespace-normal! wrap-anywhere">
+          @if (canEdit) {
+            <button
+              type="button"
+              data-name
+              class="text-left text-link underline decoration-muted/40"
+              (click)="edit.emit(user)"
+            >
+              {{ user.name }}
+            </button>
+          } @else {
+            {{ user.name }}
+          }
+          @if (user.id === selfId) {
+            <span class="font-normal text-muted">(tú)</span>
+          }
+          @if (user.id === newId()) {
+            <app-status-badge tone="active" data-new>Nuevo</app-status-badge>
+          }
+          <!-- En móvil el correo, rol y estatus van bajo el nombre. -->
+          <div class="mt-1 grid gap-1 font-normal sm:hidden" data-mobile-detail>
+            <span>{{ user.email }}</span>
+            <span class="flex gap-2">
+              <app-status-badge [tone]="roleTones[user.role]">{{ user.role }}</app-status-badge>
+              <app-status-badge [tone]="statusTones[user.status]">{{
+                user.status
+              }}</app-status-badge>
+            </span>
+          </div>
+        </td>
+        <td class="whitespace-normal! wrap-anywhere max-sm:hidden">{{ user.email }}</td>
+        <td class="max-sm:hidden">
+          <app-status-badge [tone]="roleTones[user.role]">{{ user.role }}</app-status-badge>
+        </td>
+        <td class="max-sm:hidden">
+          <app-status-badge [tone]="statusTones[user.status]">{{ user.status }}</app-status-badge>
+        </td>
+        <td class="tabular-nums max-sm:hidden">{{ user.updatedAt | date: 'dd/MM/yyyy' }}</td>
+        @if (canEdit) {
+          <td class="text-right">
+            <button
+              type="button"
+              data-edit
+              class="min-h-8 text-link font-semibold"
+              [attr.aria-label]="'Modificar a ' + user.name"
+              (click)="edit.emit(user)"
+            >
+              Modificar
+            </button>
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

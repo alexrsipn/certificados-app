@@ -1,4 +1,7 @@
+import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
+import { SessionStore } from '../../../../core/auth/session.store';
+import { ADMIN_USER } from '../../../../core/auth/testing';
 import { UserDraft } from '../user.model';
 import { LOCAL_ACTOR, LocalUsersRepository } from './local-users.repository';
 
@@ -17,7 +20,8 @@ describe('LocalUsersRepository', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    repository = new LocalUsersRepository();
+    TestBed.configureTestingModule({ providers: [LocalUsersRepository] });
+    repository = TestBed.inject(LocalUsersRepository);
   });
 
   afterEach(() => {
@@ -107,6 +111,28 @@ describe('LocalUsersRepository', () => {
   });
 
   describe('update', () => {
+    it('records the session user as the author (T-USR-08)', async () => {
+      TestBed.inject(SessionStore).set(ADMIN_USER);
+      const updated = await firstValueFrom(
+        repository.update('USR-003', { name: 'M', role: 'USUARIO', status: 'Activo' }),
+      );
+      expect(updated.updatedBy).toBe(ADMIN_USER.name);
+    });
+
+    it('keeps at least one active ADMIN (T-USR-07)', async () => {
+      const inactive = { name: 'X', role: 'ADMIN', status: 'Inactivo' } as const;
+      await firstValueFrom(repository.update('USR-001', inactive));
+      await firstValueFrom(repository.update('USR-002', inactive));
+      await expect(firstValueFrom(repository.update('USR-007', inactive))).rejects.toThrow(
+        'Debe quedar al menos un usuario ADMIN activo.',
+      );
+      await expect(
+        firstValueFrom(
+          repository.update('USR-007', { name: 'X', role: 'USUARIO', status: 'Activo' }),
+        ),
+      ).rejects.toThrow('Debe quedar al menos un usuario ADMIN activo.');
+    });
+
     it('changes name, role and status and records who modified it', async () => {
       const before = await firstValueFrom(repository.getById('USR-003'));
       const updated = await firstValueFrom(
